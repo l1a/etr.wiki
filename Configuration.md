@@ -6,16 +6,58 @@
 etr [OPTIONS] [TARGET]
 
 Arguments:
-  [TARGET]              Remote host — user@host, host, or host:port
+  [TARGET]              Remote host — user@host or host
 
 Options:
-  -s, --ssh-port PORT   SSH port for bootstrap [default: 22]
+  -s, --ssh-port PORT   SSH port for bootstrap [default: 22 or config ssh_port]
   -v, -vv, -vvv         Verbosity level (see below)
-  --server-path PATH    Path to etrs on the remote host [default: etrs]
+  --server-path PATH    Path to etrs on the remote host [default: etrs or config server_path]
+  --cipher NAME         Cipher suite, in preference order (repeatable; see below)
   --completions SHELL   Print shell completions and exit
   -h, --help
   -V, --version
 ```
+
+## Config file
+
+`etr` reads `$XDG_CONFIG_HOME/etr/config.toml` (usually `~/.config/etr/config.toml`) on startup. All fields are optional. CLI flags take precedence over config file values.
+
+```toml
+[client]
+# Cipher suites in preference order.
+# Available: ml-kem-1024, ml-kem-768, x25519-aes, x25519-chacha
+# Default: all supported suites, strongest first.
+ciphers = ["ml-kem-1024", "x25519-aes"]
+
+# SSH port for bootstrap (default: 22)
+ssh_port = 22
+
+# Path to etrs on remote hosts (default: etrs, relies on PATH)
+server_path = "/usr/local/bin/etrs"
+```
+
+## Cipher suite selection
+
+Use `--cipher` (repeatable) to restrict or reorder cipher suites:
+
+```bash
+# Use only ML-KEM-1024 (fail if server doesn't support PQC)
+etr --cipher ml-kem-1024 user@host
+
+# Prefer classical crypto, fall back to ChaCha20 if needed
+etr --cipher x25519-aes --cipher x25519-chacha user@host
+```
+
+Available cipher suite names:
+
+| Name | KEM | AEAD | Requires |
+|------|-----|------|---------|
+| `ml-kem-1024` | ML-KEM-1024 | AES-256-GCM | `pqc` feature (default) |
+| `ml-kem-768` | ML-KEM-768 | AES-256-GCM | `pqc` feature (default) |
+| `x25519-aes` | X25519 | AES-256-GCM | always available |
+| `x25519-chacha` | X25519 | ChaCha20-Poly1305 | always available |
+
+Preference order is: CLI `--cipher` flags > config `ciphers` list > compiled-in defaults (strongest first).
 
 ## etrs (server) options
 
