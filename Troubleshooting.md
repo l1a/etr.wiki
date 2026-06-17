@@ -52,18 +52,18 @@ The log path is printed to stderr before the session starts.
 ## Session doesn't reconnect after a network drop
 
 - Wait up to 15 seconds — the client reconnects on heartbeat timeout, not immediately
-- Check that UDP traffic is allowed between client and server (some networks block non-TCP)
+- Check that UDP traffic is allowed between client and server (QUIC runs over UDP; some networks block non-TCP)
 - The server keeps state for 30 minutes; if more than 30 minutes elapsed, the session is gone
 
-## UDP blocked by firewall
+## QUIC (UDP) blocked by firewall
 
-If your network blocks UDP, etr cannot work. There is no TCP fallback. Options:
+QUIC runs over UDP. If your network blocks outbound UDP on high ports, etr cannot connect. There is no TCP fallback. Options:
 - Ask your network admin to allow UDP on high ports
 - Use a VPN that permits UDP
 
 ## Version mismatch between etr and etrs
 
-etr checks the protocol version during handshake and will reject a mismatched server. Ensure both `etr` and `etrs` are the same version:
+etr and etrs must be the same version. Ensure both are up to date:
 
 ```bash
 etr --version
@@ -78,11 +78,10 @@ The server log is at `~/.local/state/etr/etrs.log` **on the remote host**:
 ssh user@host 'tail -50 ~/.local/state/etr/etrs.log'
 ```
 
-Run `etrs -vvv` manually to see full packet traces during debugging:
+Run `etrs -vvv` manually to see full stream traces during debugging:
 
 ```bash
-ssh user@host
-etrs -vvv
-# In another terminal:
-echo "SESSION_ID/PASSKEY/xterm-256color" | etr --server-path /dev/stdin user@host
+ssh user@host etrs -vvv
 ```
+
+Then connect with `etr -vvv user@host` in another terminal.

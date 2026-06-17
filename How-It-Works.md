@@ -2,65 +2,83 @@
 
 ## Overview
 
-etr uses SSH only for the initial bootstrap — to start the server and exchange credentials securely. All subsequent terminal I/O flows over a persistent UDP connection that survives network interruptions.
+etr uses SSH only for the initial bootstrap — to start the server and exchange credentials securely. All subsequent terminal I/O flows over a persistent [QUIC](https://www.rfc-editor.org/rfc/rfc9000) connection that survives network interruptions.
 
 ## Connection lifecycle
 
 ```
 1. etr SSHes to the remote host and starts etrs
-2. etrs binds a random UDP port, prints it to stdout, and forks into the background
-3. etr reads the port from SSH stdout; SSH closes
-4. etr and etrs complete a 1-RTT encrypted handshake over UDP
-5. Terminal I/O flows over the encrypted UDP session
-6. On disconnect, etrs exits cleanly
+2. etrs generates an ephemeral self-signed TLS certificate,
+   binds a random QUIC port, prints "PORT <n> CERT <fingerprint>",
+   and forks into the background
+3. etr reads the port and certificate fingerprint from SSH stdout; SSH closes
+4. etr opens a QUIC connection to the server, pinning the received certificate
+5. etr sends SessionOpen (session ID + passkey) on the control stream;
+   etrs responds with SessionAccept
+6. Terminal I/O flows on the PTY stream; port-forwards on additional streams
+7. On clean disconnect, etrs exits immediately
 ```
 
-### Why UDP?
+### Why QUIC?
 
-TCP connections are tied to the network path — when your IP changes (Wi-Fi switch) or the link goes down, the TCP connection dies and takes your shell with it. UDP has no connection state in the kernel, so etr can reconnect from any address at any time without the OS getting in the way.
+QUIC runs over UDP, so like raw UDP it isn't tied to a specific network path — etr can reconnect from a new IP or port without the OS discarding connection state. Unlike raw UDP, QUIC provides:
+
+- **TLS 1.3** built in — all data is encrypted with no custom crypto needed
+- **Reliable ordered delivery** per stream — no dropped or reordered bytes reach the application
+- **Multiplexed streams** — PTY and each port-forward run independently; a stalled forward can't block the terminal
+- **Congestion control** — built in via QUIC's loss detection
 
 ### Why not mosh?
 
 mosh is the inspiration for the bootstrap model. etr differs in a few ways:
-- etr uses a proper bidirectional stream with replay and acknowledgement, not mosh's state-sync model
-- etr supports post-quantum cryptography
-- etr uses a 1-RTT handshake with forward secrecy via KEM key exchange
+- etr uses a proper ordered stream with replay and acknowledgement, not mosh's state-sync model
+- etr uses QUIC, which gives reliable delivery, TLS 1.3, and multiplexing for free
+- etr supports port forwarding (`-L`)
 
 ## The bootstrap in detail
 
 `etr` runs:
+
 ```
 ssh -p <port> <host> etrs
 ```
 
-and writes `SESSION_ID/PASSKEY/TERM` to the SSH process's stdin. `etrs` reads this, binds a UDP port, prints `PORT <n>` to stdout, then forks:
+and writes `SESSION_ID/PASSKEY/TERM` to the SSH process's stdin. `etrs` generates an ephemeral self-signed TLS certificate, binds a QUIC port, and prints `PORT <n> CERT <cert_der_hex>` to stdout, then forks:
 
 - **Parent process**: exits immediately → SSH sees the command return and closes cleanly
-- **Child process**: detaches from the terminal, redirects logs to `~/.local/state/etr/etrs.log`, and runs the session
+- **Child process**: calls `setsid()`, redirects stdio to `/dev/null`, writes logs to `~/.local/state/etr/etrs.log`, and runs the session
 
-`etr` reads `PORT <n>` from SSH stdout before the connection closes, then connects to that UDP port.
+`etr` reads the port and certificate from SSH stdout, then opens a QUIC connection pinning exactly that certificate. No CA or PKI is involved — this is analogous to SSH host-key trust.
+
+## Security model
+
+The passkey (a random 32-character string generated fresh each session) is exchanged over the SSH-encrypted bootstrap channel. Only a holder of the correct passkey can authenticate a `SessionOpen` message. The TLS certificate, also transmitted over SSH, prevents man-in-the-middle attacks on the QUIC connection. Together these provide the same security properties as SSH host-key pinning, without requiring the server to be pre-configured.
 
 ## Reconnect
 
 The client sends a heartbeat every 5 seconds. If 15 seconds pass without any packet:
 
-1. `etr` closes the current UDP path
-2. `etr` sends a new `ClientHello` with the same `session_id` and fresh ephemeral keys
-3. The server matches on `session_id`, re-runs the KEM handshake, and resumes the session
-4. Both sides replay any unacknowledged data
+1. `etr`'s per-connection tasks see QUIC errors and return
+2. `etr` opens a new QUIC connection to the same server address
+3. `etr` sends a new `SessionOpen` with the same `session_id` and `passkey`, plus its current `last_received_seq` watermarks
+4. The server matches on `session_id` + `passkey`, sends `SessionAccept` with its own watermarks
+5. Both sides replay any unacknowledged PTY data (seq > peer's watermark)
 
-The server holds session state (shell process, PTY, stream history) for **30 minutes** after the last packet. The reconnecting client can come from a different IP or port — sessions are keyed by `session_id`, not network address.
+The server holds session state (shell process, PTY, stream history) for **30 minutes** after the last packet. The reconnecting client may come from a different IP or port.
 
-## Stream multiplexing
+Port-forward streams are not replayed on reconnect — they are re-opened fresh by the client.
 
-Multiple logical streams share one session:
+## Stream layout
 
-| Stream ID | Purpose |
-|-----------|---------|
-| 0 | Terminal PTY (always present) |
-| 1+ | Port-forward connections (future) |
+Every QUIC stream opened by the client begins with a 1-byte tag:
 
-Each stream has independent sequence numbers for ordered, reliable delivery and replay on reconnect.
+| Tag | Stream | Content |
+|-----|--------|---------|
+| `0x01` | Control | `SessionOpen` / `SessionAccept`, then `Heartbeat` / `TerminalResize` / `Disconnect` |
+| `0x02` | PTY | Sequence-numbered raw chunks (terminal output server→client, stdin client→server) |
+| `0x03` | Forward | `StreamOpen` header then raw bytes (TCP) or `UdpDatagram` envelopes (UDP) |
+
+See [PROTOCOL.md](https://github.com/l1a/etr/blob/main/PROTOCOL.md) for the full wire format.
 
 ## Logs
 

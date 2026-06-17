@@ -25,7 +25,7 @@ The remote host needs `etrs` in its PATH. If the remote also has Rust installed,
 etr user@host
 ```
 
-`etr` will SSH to the host, start `etrs` in the background, and hand off to a persistent UDP session. You'll see your normal shell prompt. From this point, your session survives network drops, laptop sleeps, and Wi-Fi switches.
+`etr` will SSH to the host, start `etrs` in the background, and hand off to a persistent QUIC session. You'll see your normal shell prompt. From this point, your session survives network drops, laptop sleeps, and Wi-Fi switches.
 
 ## Common variations
 

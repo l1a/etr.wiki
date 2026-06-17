@@ -6,8 +6,9 @@
 
 - The original ET is written in C++ with a complex build system; etr is a single `cargo install`
 - ET requires a pre-running daemon (`etserver`) on the server; etr starts the server on the fly like mosh
-- etr adds post-quantum cryptography (ML-KEM-1024 by default)
-- etr's protocol is designed to be simple enough to implement in other languages (see [PROTOCOL.md](https://github.com/l1a/etr/blob/main/PROTOCOL.md))
+- etr uses QUIC (TLS 1.3) as the transport — no custom crypto, reliable ordered delivery, and multiplexed streams built in
+- etr supports port forwarding (`-L`)
+- etr's wire format is documented in [PROTOCOL.md](https://github.com/l1a/etr/blob/main/PROTOCOL.md)
 
 If you need a battle-tested, production-grade reconnecting terminal today, use the original ET. etr is newer and less proven. That said — **go give ET a star**: https://github.com/MisterTea/EternalTerminal
 
@@ -18,12 +19,13 @@ If you need a battle-tested, production-grade reconnecting terminal today, use t
 | | mosh | etr |
 |--|------|-----|
 | Protocol model | State sync (roaming cursor) | Ordered stream with replay |
-| Crypto | AES-128-OCB | AES-256-GCM or ChaCha20-Poly1305 |
-| Post-quantum | No | Yes (default) |
-| Forward secrecy | No | Yes (KEM per connection) |
+| Transport | UDP (custom) | QUIC (TLS 1.3) |
+| Crypto | AES-128-OCB | TLS 1.3 (AES-256-GCM / ChaCha20-Poly1305) |
+| Post-quantum | No | Not yet (planned via rustls-post-quantum) |
+| Forward secrecy | No | Yes (TLS 1.3 ephemeral X25519 per connection) |
 | Server process | Per-session (like etr) | Per-session |
 | Scrollback | No (roaming display only) | Yes (stream replay) |
-| Port forwarding | No | Planned |
+| Port forwarding | No | Yes (`-L` TCP and UDP) |
 
 mosh's roaming-display model makes it very bandwidth-efficient for interactive use. etr's stream model is simpler to reason about and enables correct scrollback and replay.
 
@@ -33,8 +35,8 @@ mosh's roaming-display model makes it very bandwidth-efficient for interactive u
 |--|----|----|-----|
 | Language | C++ | C++ | Rust |
 | Server model | Pre-running daemon | Per-session | Per-session |
-| Crypto | AES-256-GCM | AES-128-OCB | AES-256-GCM / ChaCha20 |
-| Post-quantum | No | No | Yes (default) |
-| Forward secrecy | Yes | No | Yes |
+| Crypto | AES-256-GCM | AES-128-OCB | TLS 1.3 (AES-256-GCM / ChaCha20) |
+| Post-quantum | No | No | Planned |
+| Forward secrecy | Yes | No | Yes (TLS 1.3) |
 | Protocol spec | Internal | Published | [PROTOCOL.md](https://github.com/l1a/etr/blob/main/PROTOCOL.md) |
 | Install | Package manager | Package manager | `cargo install etr` |
