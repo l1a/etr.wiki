@@ -13,6 +13,8 @@ Options:
   -L [local_port:]host:port[/udp]  Forward a local port to a remote address (repeatable)
   -v, -vv, -vvv                    Verbosity level (see below)
   --server-path PATH               Path to etrs on the remote host [default: etrs or config server_path]
+  --log-path PATH                  Path to the client log file [default: $XDG_STATE_HOME/etr/etr.log]
+  --server-log-path PATH           Path to the server log file on remote host [default: $XDG_STATE_HOME/etr/etrs.log]
   --completions SHELL              Print shell completions and exit
   -h, --help
   -V, --version
@@ -24,11 +26,17 @@ Options:
 
 ```toml
 [client]
-# SSH port for bootstrap (default: 22)
+# Default SSH port for bootstrap (default: 22)
 ssh_port = 22
 
 # Path to etrs on remote hosts (default: etrs, relies on PATH)
 server_path = "/usr/local/bin/etrs"
+
+# Default path to the client log file
+log_path = "/tmp/client.log"
+
+# Default path to the server log file on remote host
+server_log_path = "/tmp/server.log"
 ```
 
 ## Port forwarding
@@ -60,6 +68,7 @@ Options:
   -p, --port PORT       QUIC port to bind [default: 0 = OS-assigned]
   -b, --bind ADDR       IP address to bind [default: [::] = dual-stack]
   -v, -vv, -vvv         Verbosity level (see below)
+  --log-path PATH       Path to the server log file [default: $XDG_STATE_HOME/etr/etrs.log]
   -h, --help
   -V, --version
 ```
@@ -75,13 +84,13 @@ Both binaries use SSH-style `-v` counting:
 | `-vv` | QUIC details, TLS cipher suite, session ID, port |
 | `-vvv` | Stream trace: every chunk type, sequence number, size |
 
-Client verbose logs are written to `~/.local/state/etr/etr.log` during a live session (to avoid corrupting the raw-mode terminal display). A single line on stderr tells you the path. Watch it with:
+Client verbose logs are written to `~/.local/state/etr/etr.log` by default during a live session (to avoid corrupting the raw-mode terminal display), or to the path specified by `--log-path` or config `log_path`. A single line on stderr tells you the path. Watch it with:
 
 ```bash
 tail -f ~/.local/state/etr/etr.log
 ```
 
-Server logs go to `~/.local/state/etr/etrs.log` on the remote host.
+Server logs go to `~/.local/state/etr/etrs.log` by default on the remote host, or to the path specified by client `--server-log-path` / config `server_log_path` or server `--log-path`.
 
 ## Server not in PATH
 
