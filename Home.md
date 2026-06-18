@@ -20,6 +20,7 @@ etr is a from-scratch Rust reimplementation of that idea, with a mosh-like boots
 | [[Cryptography]] | QUIC/TLS 1.3, certificate pinning |
 | [[Troubleshooting]] | Common problems and fixes |
 | [[Compared to et and mosh]] | How etr differs from the original tools |
+| [[Development]] | Building, running tests, running benchmarks |
 
 ---
 
