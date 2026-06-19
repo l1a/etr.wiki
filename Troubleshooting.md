@@ -70,6 +70,22 @@ etr --version
 ssh user@host etrs --version
 ```
 
+## Stale entries in `who` / `last`
+
+If `who` or `last` shows you logged in when you're not, or shows duplicate entries, the `etrs` session exited without writing a clean logout record.
+
+- **v0.4.5+**: `etrs` handles SIGTERM and SIGHUP and writes the logout record before exiting, so this should not occur for normal kills.
+- **Older versions / SIGKILL**: SIGKILL cannot be caught; no cleanup is possible. The stale entry will eventually expire from the utmp database when the system is rebooted or a new session takes the same PTY slot.
+
+To verify which session is stale, compare the PID in the `who` output against running processes:
+
+```bash
+who          # shows "ktobias pts/3  ... (10.0.0.1 via etr [12345])"
+ps -p 12345  # check if PID 12345 is still an etrs process
+```
+
+If the PID is gone, the entry is stale and harmless.
+
 ## Checking the server log
 
 The server log is at `~/.local/state/etr/etrs.log` **on the remote host**:

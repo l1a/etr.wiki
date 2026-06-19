@@ -80,6 +80,16 @@ Every QUIC stream opened by the client begins with a 1-byte tag:
 
 See [PROTOCOL.md](https://github.com/l1a/etr/blob/main/PROTOCOL.md) for the full wire format.
 
+## Login records (utmp/wtmp)
+
+On Linux, `etrs` registers the session with the system login database via `libutempter`:
+
+- **On connect**: a `USER_PROCESS` entry is written to utmp/wtmp, so the session appears in `who` and `last` with the client IP address and `via etr [PID]`.
+- **On clean disconnect** (shell exits or client sends `Disconnect`): a `DEAD_PROCESS` entry is written to mark the session as ended.
+- **On signal** (SIGTERM or SIGHUP): `etrs` writes the `DEAD_PROCESS` entry before exiting, so `who`/`last` entries are cleaned up even if the session is killed rather than ended normally.
+
+On non-Linux platforms (e.g. macOS) the utmp calls are no-ops.
+
 ## Logs
 
 | Process | Log location |

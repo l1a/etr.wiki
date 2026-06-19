@@ -28,7 +28,7 @@ We maintain a comprehensive suite of static checks, unit tests, and automated en
 # Run formatting and clippy lints
 just check
 
-# Run unit and integration tests (61 tests)
+# Run unit and integration tests (67 tests)
 just test
 
 # Run local end-to-end session and reconnect tests (launches etr in tmux)

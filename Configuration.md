@@ -9,13 +9,15 @@ Arguments:
   [TARGET]              Remote host — user@host or host
 
 Options:
-  -s, --ssh-port PORT              SSH port for bootstrap [default: 22 or config ssh_port]
-  -L [local_port:]host:port[/udp]  Forward a local port to a remote address (repeatable)
-  -v, -vv, -vvv                    Verbosity level (see below)
-  --server-path PATH               Path to etrs on the remote host [default: etrs or config server_path]
-  --log-path PATH                  Path to the client log file [default: $XDG_STATE_HOME/etr/etr.log]
-  --server-log-path PATH           Path to the server log file on remote host [default: $XDG_STATE_HOME/etr/etrs.log]
-  --completions SHELL              Print shell completions and exit
+  -s, --ssh-port PORT                          SSH port for bootstrap [default: 22 or config ssh_port]
+  -L [bind:]local_port:host:port[/tcp|/udp]    Forward a local port to a remote address (repeatable)
+  -R [bind:]remote_port:host:port[/tcp|/udp]   Forward a remote port back to a local address (repeatable)
+  -g, --gateway-ports                          Bind local/remote listeners on all interfaces instead of loopback
+  -v, -vv, -vvv                                Verbosity level (see below)
+  --server-path PATH                           Path to etrs on the remote host [default: etrs or config server_path]
+  --log-path PATH                              Path to the client log file [default: $XDG_STATE_HOME/etr/etr.log]
+  --server-log-path PATH                       Path to the server log file on remote host [default: $XDG_STATE_HOME/etr/etrs.log]
+  --completions SHELL                          Print shell completions and exit
   -h, --help
   -V, --version
 ```
@@ -53,9 +55,20 @@ etr -L 5353:8.8.8.8:53/udp user@jumphost
 
 # Multiple forwards in one session
 etr -L 5432:db:5432 -L 6379:cache:6379 user@host
+
+# Reverse forwarding: expose a local service on the remote host
+etr -R 8080:localhost:8080 user@host
+
+# Reverse UDP forwarding
+etr -R 5353:localhost:53/udp user@host
+
+# Bind local listener on all interfaces (not just loopback)
+etr -g -L 5432:db-host:5432 user@jumphost
 ```
 
-Port forwards run alongside the PTY session and survive the same reconnect cycle. Each TCP connection gets its own QUIC stream. UDP uses a dedicated QUIC stream per `-L` spec.
+Port forwards run alongside the PTY session and survive the same reconnect cycle. Each TCP connection gets its own QUIC stream. UDP uses a dedicated QUIC stream per `-L`/`-R` spec.
+
+By default, local (`-L`) and remote (`-R`) listeners bind to loopback only (`127.0.0.1` + `[::1]`). Pass `-g` / `--gateway-ports` to bind on all interfaces, or specify an explicit bind address in the spec (e.g. `-L 0.0.0.0:5432:db:5432`).
 
 ## etrs (server) options
 
