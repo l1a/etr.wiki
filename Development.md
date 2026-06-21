@@ -62,7 +62,7 @@ just install-completions
 | Shell | Installed path | Auto-loaded? |
 |-------|---------------|-------------|
 | bash | `$XDG_DATA_HOME/bash-completion/completions/` | Yes (bash-completion ≥ 2.x) |
-| zsh | `$XDG_DATA_HOME/zsh/completions/` | Needs path in `$fpath` |
+| zsh | `$XDG_DATA_HOME/zsh/site-functions/` | Yes (in zsh's default `$fpath`) |
 | fish | `$XDG_CONFIG_HOME/fish/completions/` | Yes |
 | elvish | `$XDG_CONFIG_HOME/elvish/lib/` | Needs `eval (slurp < …)` in `rc.elv` |
 | nushell | `$XDG_CONFIG_HOME/nushell/completions/` | Needs `source` in `config.nu` |
