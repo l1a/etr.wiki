@@ -50,6 +50,26 @@ just e2e-udp-concurrent
 just stress-local
 ```
 
+## Installing Shell Completions
+
+`just install-completions` generates and installs tab-completions for both `etr` and `etrs`
+into the correct XDG directories for all six supported shells:
+
+```bash
+just install-completions
+```
+
+| Shell | Installed path | Auto-loaded? |
+|-------|---------------|-------------|
+| bash | `$XDG_DATA_HOME/bash-completion/completions/` | Yes (bash-completion ≥ 2.x) |
+| zsh | `$XDG_DATA_HOME/zsh/completions/` | Needs path in `$fpath` |
+| fish | `$XDG_CONFIG_HOME/fish/completions/` | Yes |
+| elvish | `$XDG_CONFIG_HOME/elvish/lib/` | Needs `eval (slurp < …)` in `rc.elv` |
+| nushell | `$XDG_CONFIG_HOME/nushell/completions/` | Needs `source` in `config.nu` |
+| powershell | `$XDG_CONFIG_HOME/powershell/` | Needs `. …` in `$PROFILE` |
+
+The recipe prints sourcing instructions at the end of the run for the shells that require them.
+
 ## Running Benchmarks
 
 We use `criterion` to benchmark core performance-sensitive areas of the codebase, including TLS certificate generation, connection handshakes, round-trip latency, and throughput.
