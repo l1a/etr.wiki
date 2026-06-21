@@ -8,17 +8,30 @@ etr [OPTIONS] [TARGET]
 Arguments:
   [TARGET]              Remote host — user@host or host
 
-Options:
+Connection options:
   -s, --ssh-port PORT                          SSH port for bootstrap [default: 22 or config ssh_port]
+  --server-path PATH                           Path to etrs on the remote host [default: etrs or config server_path]
+  -v, -vv, -vvv                                Verbosity level (see Verbosity levels below)
+
+Port forwarding:
   -L [bind:]local_port:host:port[/tcp|/udp]    Forward a local port to a remote address (repeatable)
   -R [bind:]remote_port:host:port[/tcp|/udp]   Forward a remote port back to a local address (repeatable)
   -g, --gateway-ports                          Bind local/remote listeners on all interfaces instead of loopback
+
+Environment:
   --env KEY[=VALUE]                            Set or forward an env var in the remote shell (repeatable)
-  -v, -vv, -vvv                                Verbosity level (see below)
-  --server-path PATH                           Path to etrs on the remote host [default: etrs or config server_path]
-  --log-path PATH                              Path to the client log file [default: $XDG_STATE_HOME/etr/etr.log]
-  --server-log-path PATH                       Path to the server log file on remote host [default: $XDG_STATE_HOME/etr/etrs.log]
-  --completions SHELL                          Print shell completions and exit
+
+Logging:
+  --log-path PATH                              Path to the client log file [default: ~/.local/state/etr/etr.log]
+  --server-log-path PATH                       Path to the server log file on remote host [default: ~/.local/state/etr/etrs.log]
+
+Configuration:
+  --generate-config                            Print a fully-commented default config to stdout
+  --write-config [PATH]                        Write default config to PATH [default: ~/.config/etr/config.toml]
+  --merge-config                               Add any missing options (as comments) to the existing config file
+
+Utility:
+  --completions SHELL                          Print shell completions and exit (bash, zsh, fish, nushell, elvish, power-shell)
   -h, --help
   -V, --version
 ```
@@ -27,23 +40,49 @@ Options:
 
 `etr` reads `$XDG_CONFIG_HOME/etr/config.toml` (usually `~/.config/etr/config.toml`) on startup. All fields are optional. CLI flags take precedence over config file values.
 
+To get a starter config with every option documented:
+
+```bash
+etr --write-config          # write to ~/.config/etr/config.toml
+etr --generate-config       # print to stdout instead
+```
+
+To update an existing config after upgrading (adds new options as comments, never removes anything):
+
+```bash
+etr --merge-config
+```
+
+### `[client]` section
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| `ssh_port` | integer | `22` | SSH port used for the bootstrap connection. Equivalent to `-s`. |
+| `server_path` | string | `"etrs"` | Path to the `etrs` binary on remote hosts. Equivalent to `--server-path`. |
+| `log_path` | string | `~/.local/state/etr/etr.log` | Client log file path. Equivalent to `--log-path`. Only written when `-v` or higher is passed. |
+| `server_log_path` | string | `~/.local/state/etr/etrs.log` | Server log file path on the remote host. Equivalent to `--server-log-path`. |
+| `gateway_ports` | boolean | `false` | Bind local forwarded ports on all interfaces instead of loopback. Equivalent to `-g`. |
+| `forward` | array of strings | `[]` | Default local port forwards, applied to every connection. Same syntax as `-L`. |
+| `reverse_forward` | array of strings | `[]` | Default remote port forwards, applied to every connection. Same syntax as `-R`. |
+| `env` | array of strings | `[]` | Environment variables to set or forward in the remote shell. `"KEY=VALUE"` sets the variable; `"KEY"` forwards it from the local environment. Equivalent to `--env`. |
+
+### `[server]` section
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| `reconnect_timeout` | integer (seconds) | `1800` | How long `etrs` keeps a session alive while the client is disconnected. Overridden by `--reconnect-timeout` or `ETR_SERVER_NETWORK_TMOUT`. |
+
+### Example config
+
 ```toml
 [client]
-# Default SSH port for bootstrap (default: 22)
-ssh_port = 22
+ssh_port = 2222
+server_path = "/home/user/.cargo/bin/etrs"
+env = ["EDITOR", "COLORTERM"]
+forward = ["5432:db-host:5432"]
 
-# Path to etrs on remote hosts (default: etrs, relies on PATH)
-server_path = "/usr/local/bin/etrs"
-
-# Default path to the client log file
-log_path = "/tmp/client.log"
-
-# Default path to the server log file on remote host
-server_log_path = "/tmp/server.log"
-
-# Environment variables to set or forward in the remote shell.
-# "KEY=VALUE" sets the variable; "KEY" forwards it from the local environment.
-env = ["COLORTERM", "EDITOR=nvim"]
+[server]
+reconnect_timeout = 3600   # keep session alive for 1 hour
 ```
 
 ## Port forwarding
@@ -69,6 +108,10 @@ etr -R 5353:localhost:53/udp user@host
 
 # Bind local listener on all interfaces (not just loopback)
 etr -g -L 5432:db-host:5432 user@jumphost
+
+# Set default forwards in config so they apply to every connection
+# [client]
+# forward = ["5432:db-host:5432", "6379:cache:6379"]
 ```
 
 Port forwards run alongside the PTY session and survive the same reconnect cycle. Each TCP connection gets its own QUIC stream. UDP uses a dedicated QUIC stream per `-L`/`-R` spec, and multiple concurrent UDP senders on the same forwarded port are supported — each source address gets its own ephemeral socket so replies are routed correctly.
@@ -83,10 +126,12 @@ By default, local (`-L`) and remote (`-R`) listeners bind to loopback only (`127
 etrs [OPTIONS]
 
 Options:
-  -p, --port PORT       QUIC port to bind [default: 0 = OS-assigned]
-  -b, --bind ADDR       IP address to bind [default: [::] = dual-stack]
-  -v, -vv, -vvv         Verbosity level (see below)
-  --log-path PATH       Path to the server log file [default: $XDG_STATE_HOME/etr/etrs.log]
+  -p, --port PORT              QUIC port to bind [default: 0 = OS-assigned]
+  -b, --bind ADDR              IP address to bind [default: [::] = dual-stack]
+  --reconnect-timeout SECS     Session keep-alive timeout [default: 1800 or config server.reconnect_timeout]
+  -v, -vv, -vvv                Verbosity level (see below)
+  --log-path PATH              Server log file path [default: ~/.local/state/etr/etrs.log]
+  --completions SHELL          Print shell completions and exit
   -h, --help
   -V, --version
 ```
@@ -116,6 +161,13 @@ If `etrs` is installed somewhere not on the SSH session PATH:
 
 ```bash
 etr --server-path /home/user/.cargo/bin/etrs user@host
+```
+
+Or set it permanently in the config:
+
+```toml
+[client]
+server_path = "/home/user/.cargo/bin/etrs"
 ```
 
 SSH non-interactive sessions often have a minimal PATH. The safest fix is to add `~/.cargo/bin` to PATH unconditionally in `~/.bashrc` or `~/.zshrc` (not just in the interactive section).
