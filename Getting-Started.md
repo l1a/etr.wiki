@@ -55,6 +55,10 @@ ssh-copy-id localhost
 etr localhost
 ```
 
+## Force-disconnect escape sequence
+
+If the server becomes unresponsive, type `~.` (tilde then dot) at the start of a line to force the client to exit immediately — the same escape as SSH and mosh.
+
 ## Detaching and reattaching
 
 etr does not currently support detach/reattach from the CLI (the session lives as long as the `etr` process). If your `etr` process is killed without sending a clean `Disconnect`, the server keeps your shell alive for 30 minutes, and a new `etr` invocation will start a fresh session (not reattach).

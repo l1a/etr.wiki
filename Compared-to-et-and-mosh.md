@@ -26,6 +26,9 @@ If you need a battle-tested, production-grade reconnecting terminal today, use t
 | Server process | Per-session (like etr) | Per-session |
 | Scrollback | No (roaming display only) | Yes (stream replay) |
 | Port forwarding | No | Yes (`-L` TCP and UDP) |
+| Escape sequence | `~.` | `~.` |
+| Login shell | Yes | Yes (`.zprofile`/`.zlogin` sourced) |
+| Session env vars | `SSH_CONNECTION` | `ETR_CONNECTION`, `ETR_VERSION`, `SSH_CONNECTION` |
 
 mosh's roaming-display model makes it very bandwidth-efficient for interactive use. etr's stream model is simpler to reason about and enables correct scrollback and replay.
 

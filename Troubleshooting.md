@@ -27,6 +27,33 @@ ssh-keygen -t ed25519
 ssh-copy-id user@host
 ```
 
+## Force-disconnect when the server is unresponsive
+
+If the remote machine has crashed or the network has died and the client is stuck, use the escape sequence:
+
+```
+~.
+```
+
+Type `~` followed by `.` at the start of a line (or immediately after connecting). The client exits immediately without waiting for the server.
+
+## zellij (or other login-shell tools) doesn't auto-start in etr sessions
+
+etr spawns the remote shell as a login shell (argv[0] = `-zsh`), so `.zprofile` and `.zlogin` are sourced — just like SSH.
+
+If your `.zlogin` checks `$SSH_CONNECTION` to decide whether to start zellij, it will work: `etrs` passes `SSH_CONNECTION` from the SSH bootstrap session into the shell environment.
+
+Make sure your condition also guards against loopback connections (`etr localhost`) by checking the client IP in the first field of `SSH_CONNECTION`:
+
+```zsh
+if [[ -n "$SSH_CONNECTION" || -n "$ETR_CONNECTION" ]] \
+    && [[ "${SSH_CONNECTION%% *}" != "127."* ]] \
+    && [[ "${SSH_CONNECTION%% *}" != "::1" ]] \
+    && [[ -z "$ZELLIJ" ]]; then
+    exec zellij attach -c "$(hostname)"
+fi
+```
+
 ## Session connects but immediately disconnects
 
 Check the server log on the remote host:
