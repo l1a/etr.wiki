@@ -13,6 +13,7 @@ Options:
   -L [bind:]local_port:host:port[/tcp|/udp]    Forward a local port to a remote address (repeatable)
   -R [bind:]remote_port:host:port[/tcp|/udp]   Forward a remote port back to a local address (repeatable)
   -g, --gateway-ports                          Bind local/remote listeners on all interfaces instead of loopback
+  --env KEY[=VALUE]                            Set or forward an env var in the remote shell (repeatable)
   -v, -vv, -vvv                                Verbosity level (see below)
   --server-path PATH                           Path to etrs on the remote host [default: etrs or config server_path]
   --log-path PATH                              Path to the client log file [default: $XDG_STATE_HOME/etr/etr.log]
@@ -39,6 +40,10 @@ log_path = "/tmp/client.log"
 
 # Default path to the server log file on remote host
 server_log_path = "/tmp/server.log"
+
+# Environment variables to set or forward in the remote shell.
+# "KEY=VALUE" sets the variable; "KEY" forwards it from the local environment.
+env = ["COLORTERM", "EDITOR=nvim"]
 ```
 
 ## Port forwarding
@@ -66,7 +71,7 @@ etr -R 5353:localhost:53/udp user@host
 etr -g -L 5432:db-host:5432 user@jumphost
 ```
 
-Port forwards run alongside the PTY session and survive the same reconnect cycle. Each TCP connection gets its own QUIC stream. UDP uses a dedicated QUIC stream per `-L`/`-R` spec.
+Port forwards run alongside the PTY session and survive the same reconnect cycle. Each TCP connection gets its own QUIC stream. UDP uses a dedicated QUIC stream per `-L`/`-R` spec, and multiple concurrent UDP senders on the same forwarded port are supported — each source address gets its own ephemeral socket so replies are routed correctly.
 
 By default, local (`-L`) and remote (`-R`) listeners bind to loopback only (`127.0.0.1` + `[::1]`). Pass `-g` / `--gateway-ports` to bind on all interfaces, or specify an explicit bind address in the spec (e.g. `-L 0.0.0.0:5432:db:5432`).
 

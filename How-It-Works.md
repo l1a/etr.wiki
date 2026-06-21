@@ -80,6 +80,15 @@ Every QUIC stream opened by the client begins with a 1-byte tag:
 
 See [PROTOCOL.md](https://github.com/l1a/etr/blob/main/PROTOCOL.md) for the full wire format.
 
+## UDP forwarding
+
+Each `-L` or `-R` UDP spec uses one shared QUIC stream for all datagrams, with every `UdpDatagram` envelope carrying the originating `peer_addr` and `peer_port`. Multiple concurrent UDP senders on the same forwarded port are fully supported:
+
+- **`-L` (local → remote)**: the server-side forwarding function maintains one ephemeral UDP socket per unique source address. Each socket has a distinct OS-assigned port, so replies from the remote target return to the correct socket and are routed back to the right local sender.
+- **`-R` (remote → local)**: the client-side handler applies the same per-sender socket model toward the local target. Reply envelopes carry the original external sender's address so the server routes them to the correct remote client.
+
+Sender sockets are evicted after 30 seconds of inactivity. Suitable for DNS, STUN, and game-protocol use cases where multiple clients share a single forwarded port.
+
 ## Login records (utmp/wtmp)
 
 On Linux, `etrs` registers the session with the system login database via `libutempter`:

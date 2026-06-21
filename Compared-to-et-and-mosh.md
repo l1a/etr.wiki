@@ -25,7 +25,7 @@ If you need a battle-tested, production-grade reconnecting terminal today, use t
 | Forward secrecy | No | Yes (TLS 1.3 ephemeral X25519 per connection) |
 | Server process | Per-session (like etr) | Per-session |
 | Scrollback | No (roaming display only) | Yes (stream replay) |
-| Port forwarding | No | Yes (`-L` TCP and UDP) |
+| Port forwarding | No | Yes (`-L`/`-R` TCP and UDP, multi-sender) |
 | Escape sequence | `~.` | `~.` |
 | Login shell | Yes | Yes (`.zprofile`/`.zlogin` sourced) |
 | Session env vars | `SSH_CONNECTION` | `ETR_CONNECTION`, `ETR_VERSION`, `SSH_CONNECTION` |
