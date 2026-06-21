@@ -43,6 +43,9 @@ just e2e-reverse-local
 # Run local end-to-end test for --env variable forwarding
 just e2e-env-local
 
+# Regression test: concurrent UDP senders through -L (v0.4.9 per-sender routing)
+just e2e-udp-concurrent
+
 # Run throughput/memory stress tests
 just stress-local
 ```
