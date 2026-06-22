@@ -43,6 +43,10 @@ just e2e-reverse-local
 # Run local end-to-end test for --env variable forwarding
 just e2e-env-local
 
+# Run local end-to-end tests for remote command execution (etr host 'command')
+# Part 1: sentinel echo + clean exit; Part 2: fast-exit regression (must not hang)
+just e2e-cmd-local
+
 # Regression test: concurrent UDP senders through -L (v0.4.9 per-sender routing)
 just e2e-udp-concurrent
 
