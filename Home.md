@@ -2,6 +2,14 @@
 
 **etr** is a Rust reimplementation of [Eternal Terminal](https://eternalterminal.dev/) (et) — a remote shell that automatically reconnects without interrupting your session.
 
+## Vibe coded
+
+This project is entirely vibe coded — every line was written by AI (Claude) with a human directing at a high level. The code compiles, the tests pass, and the tool works, but it has not been reviewed by an experienced systems or networking engineer.
+
+**Real programmers are warmly welcome.** If you spot something wrong, fragile, or just un-idiomatic, please open an issue or a PR — your expertise is exactly what this project needs.
+
+---
+
 ## What is Eternal Terminal?
 
 Eternal Terminal was created by Jason (Jez) Gao and the et contributors as an answer to a simple frustration: SSH sessions die when your network hiccups, your laptop sleeps, or you switch Wi-Fi. ET keeps the remote shell alive and reconnects transparently, so your work never gets interrupted.
