@@ -54,6 +54,18 @@ if [[ -n "$SSH_CONNECTION" || -n "$ETR_CONNECTION" ]] \
 fi
 ```
 
+## TUI program fails with "No UTF-8 locale" or wrong colors
+
+When running a remote command (`etr host btop`), the shell is non-interactive and doesn't source `~/.bashrc`/`~/.zshrc`, so locale and color env vars may not be set.
+
+`etr` automatically forwards `LANG`, `LC_ALL`, `LC_CTYPE`, `COLORTERM`, and `TERM_PROGRAM` from your local environment. If the program still complains:
+
+1. Check your local locale is set: `echo $LANG` — should be something like `en_US.UTF-8`
+2. Override explicitly: `etr --env LANG=en_US.UTF-8 user@host btop`
+3. For color depth: `etr --env COLORTERM=truecolor user@host btop`
+
+`DISPLAY` and `WAYLAND_DISPLAY` are **not** forwarded — GUI programs that require a display server will not work over `etr host cmd`.
+
 ## Session connects but immediately disconnects
 
 Check the server log on the remote host:

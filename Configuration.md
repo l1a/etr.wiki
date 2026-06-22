@@ -3,10 +3,11 @@
 ## etr (client) options
 
 ```
-etr [OPTIONS] [TARGET]
+etr [OPTIONS] [TARGET] [COMMAND]...
 
 Arguments:
   [TARGET]              Remote host — user@host or host
+  [COMMAND]...          Optional command to run instead of an interactive shell (exits when command exits)
 
 Connection options:
   -s, --ssh-port PORT                          SSH port for bootstrap [default: 22 or config ssh_port]

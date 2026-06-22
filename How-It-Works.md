@@ -43,7 +43,15 @@ mosh is the inspiration for the bootstrap model. etr differs in a few ways:
 ssh -p <port> <host> etrs
 ```
 
-and writes `SESSION_ID/PASSKEY/TERM` to the SSH process's stdin. `etrs` generates an ephemeral self-signed TLS certificate, binds a QUIC port, and prints `PORT <n> CERT <cert_der_hex>` to stdout, then forks:
+and writes the bootstrap lines to the SSH process's stdin:
+
+```
+SESSION_ID/PASSKEY/TERM\n
+[KEY=VALUE\n ...]        # env vars — LANG, LC_*, COLORTERM, TERM_PROGRAM forwarded automatically
+[ETRCMD:<command>\n]     # optional: run a command instead of an interactive shell
+```
+
+`etrs` generates an ephemeral self-signed TLS certificate, binds a QUIC port, and prints `PORT <n> CERT <cert_der_hex>` to stdout, then forks:
 
 - **Parent process**: exits immediately → SSH sees the command return and closes cleanly
 - **Child process**: calls `setsid()`, redirects stdio to `/dev/null`, writes logs to `~/.local/state/etr/etrs.log`, and runs the session

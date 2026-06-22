@@ -27,6 +27,23 @@ etr user@host
 
 `etr` will SSH to the host, start `etrs` in the background, and hand off to a persistent QUIC session. You'll see your normal shell prompt. From this point, your session survives network drops, laptop sleeps, and Wi-Fi switches.
 
+## Run a remote command
+
+Pass a command after the host to run it instead of an interactive shell. The client exits when the command exits.
+
+```bash
+# Run a full-screen TUI program
+etr user@host btop
+
+# Shell syntax works (pipes, redirects, env vars)
+etr user@host 'distrobox -- btop'
+
+# Multi-word commands without quoting
+etr user@host ls -la /tmp
+```
+
+`LANG`, `LC_*`, `COLORTERM`, and `TERM_PROGRAM` are automatically forwarded from your local environment so TUI programs get the right locale and color depth.
+
 ## Common variations
 
 ```bash
