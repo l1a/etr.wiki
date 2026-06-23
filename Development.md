@@ -9,6 +9,7 @@ To compile and run all tests locally, you need:
 - `just` (command runner)
 - `tmux` (required for local end-to-end tests)
 - OpenSSH client/server with passwordless login to `localhost` configured (required for E2E tests)
+- `mandown` (for `just man` — `cargo install mandown`)
 
 ## Building
 
@@ -28,7 +29,7 @@ We maintain a comprehensive suite of static checks, unit tests, and automated en
 # Run formatting and clippy lints
 just check
 
-# Run unit and integration tests (98 tests)
+# Run unit and integration tests (110 tests)
 just test
 
 # Run local end-to-end session and reconnect tests (launches etr in tmux)
