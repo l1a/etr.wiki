@@ -83,3 +83,29 @@ We use `criterion` to benchmark core performance-sensitive areas of the codebase
 # Run the benchmark suite
 just bench
 ```
+
+## Opening a Pull Request
+
+Before opening a PR — and before each subsequent push to an open PR — run the
+automated Pre-PR gate:
+
+```bash
+just pr
+```
+
+This checks you're on a feature branch (not `main`), that `Cargo.toml`'s version has
+been bumped past the last tag, that `NOTES.md`'s "Current state" header matches, builds
+the man pages, verifies `Cargo.lock` is committed, runs `just check` and `cargo test`,
+then prints a manual checklist (CLI `--help`, config docs, `PROTOCOL.md`, `README.md`,
+`NOTES.md` gaps, wiki) that you confirm before it reports the gate passed. See
+[AGENTS.md](https://github.com/l1a/etr/blob/main/AGENTS.md) in the main repo for the
+full checklist this automates.
+
+After a PR is merged, run:
+
+```bash
+just merge-pr
+```
+
+This squash-merges via `gh`, switches to `main`, pulls, deletes the local feature
+branch, and resets `WIP.md` for the next session.
