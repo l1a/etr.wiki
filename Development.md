@@ -84,6 +84,27 @@ We use `criterion` to benchmark core performance-sensitive areas of the codebase
 just bench
 ```
 
+## CI and Releases
+
+`.github/workflows/ci.yml` runs on every PR and push to `main`/`feature/**`/`fix/**`/`chore/**`:
+- Formatting + Clippy lints on `ubuntu-latest` and `windows-latest` (the two cover the
+  `#[cfg(unix)]` and `#[cfg(windows)]`/`#[cfg(not(unix))]` code paths respectively).
+- The test suite on `ubuntu-latest`, `macos-latest`, and `windows-latest`.
+- `cargo audit` for dependency vulnerabilities.
+
+`.github/workflows/release.yml` runs on `v*` tags and publishes prebuilt binaries:
+
+| Target | Runner | Binaries |
+|--------|--------|----------|
+| `linux-x86_64` | `ubuntu-latest` | `etr`, `etrs` |
+| `linux-aarch64` | `ubuntu-24.04-arm` (native) | `etr`, `etrs` |
+| `macos-aarch64` | `macos-latest` | `etr`, `etrs` |
+| `windows-x86_64` | `windows-latest` | `etr` only |
+| `windows-aarch64` | `windows-latest`, cross-compiled to `aarch64-pc-windows-msvc` | `etr` only |
+
+`etrs` (the server) is Unix-only by design — it daemonizes itself via `fork`/`setsid` —
+so Windows release assets ship the `etr` client only.
+
 ## Opening a Pull Request
 
 Before opening a PR — and before each subsequent push to an open PR — run the
