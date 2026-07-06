@@ -86,10 +86,15 @@ just bench
 
 ## CI and Releases
 
-`.github/workflows/ci.yml` runs on every PR and push to `main`/`feature/**`/`fix/**`/`chore/**`:
-- Formatting + Clippy lints on `ubuntu-latest` and `windows-latest` (the two cover the
-  `#[cfg(unix)]` and `#[cfg(windows)]`/`#[cfg(not(unix))]` code paths respectively).
-- The test suite on `ubuntu-latest`, `macos-latest`, and `windows-latest`.
+`.github/workflows/ci.yml` runs on every PR and push to `main`/`feature/**`/`fix/**`/`chore/**`.
+Its build/test matrix intentionally mirrors `release.yml`'s target matrix, so an
+architecture-specific breakage is caught on a PR rather than only surfacing when a
+release tag is pushed:
+- Formatting + Clippy lints on `ubuntu-latest`, `ubuntu-24.04-arm`, and `windows-latest`.
+- The test suite on `ubuntu-latest`, `ubuntu-24.04-arm`, `macos-latest`, and `windows-latest`.
+- A `cross-build-check` job that builds (but can't test-run, for lack of an ARM64 Windows
+  CI runner) the `etr` client for `aarch64-pc-windows-msvc`, matching release's
+  `windows-aarch64` cross-compile.
 - `cargo audit` for dependency vulnerabilities.
 
 `.github/workflows/release.yml` runs on `v*` tags and publishes prebuilt binaries:
