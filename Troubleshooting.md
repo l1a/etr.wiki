@@ -125,6 +125,20 @@ ps -p 12345  # check if PID 12345 is still an etrs process
 
 If the PID is gone, the entry is stale and harmless.
 
+## Windows: session output doesn't display / terminal looks frozen
+
+`etr` uses `crossterm` for raw-mode terminal I/O, which requires a real Win32 console.
+Git Bash/mintty (and similar MSYS2 terminals) don't provide one, so raw-mode output
+silently doesn't render even though the session is actually connected and working.
+
+**Fix**: run `etr` from a native console — PowerShell, Command Prompt, or Windows
+Terminal — instead of Git Bash.
+
+## Windows: -X/-Y fails immediately
+
+X11 forwarding requires Unix domain sockets and is not supported on Windows. `etr`
+rejects `-X`/`-Y` at startup with a clear error rather than attempting to connect.
+
 ## Checking the server log
 
 The server log is at `~/.local/state/etr/etrs.log` **on the remote host**:

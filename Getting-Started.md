@@ -6,6 +6,18 @@
 - SSH access to the remote host (passwordless recommended)
 - `etrs` in PATH on the remote host — installed automatically alongside `etr` via `cargo install`
 
+### Windows
+
+The `etr` client builds and runs on Windows — interactive sessions and `-L`/`-R` port
+forwarding both work. `etrs` (the server) is Unix-only (it daemonizes itself via
+`fork`/`setsid`), so it must run on a Linux or macOS host; connect to it from Windows
+with the `etr` client over SSH, same as any other host. X11 forwarding (`-X`/`-Y`) is
+not supported on Windows.
+
+Run `etr` from a native console (PowerShell or Windows Terminal), not Git Bash/mintty —
+those don't present a real Win32 console, so `crossterm`'s raw-mode terminal output
+won't render correctly.
+
 ## Install
 
 ```bash
