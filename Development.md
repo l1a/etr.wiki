@@ -105,6 +105,12 @@ just bench
 `etrs` (the server) is Unix-only by design — it daemonizes itself via `fork`/`setsid` —
 so Windows release assets ship the `etr` client only.
 
+Linux jobs (both `ci.yml` and `release.yml`) explicitly `apt-get install libutempter0`
+rather than relying on it being preinstalled — the `x86_64` runner image happened to
+have it, but `ubuntu-24.04-arm` didn't, which broke the first `linux-aarch64` release
+build (`build.rs` also hardcoded the `x86_64-linux-gnu` multiarch path when locating
+the library; it now scans all `/usr/lib/*/` directories instead).
+
 ## Opening a Pull Request
 
 Before opening a PR — and before each subsequent push to an open PR — run the
