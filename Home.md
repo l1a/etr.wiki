@@ -1,5 +1,7 @@
 # etr
 
+<img src="etr-logo-256.png" alt="etr logo" width="128" height="128">
+
 **etr** is a Rust reimplementation of [Eternal Terminal](https://eternalterminal.dev/) (et) — a remote shell that automatically reconnects without interrupting your session.
 
 ## Vibe coded
