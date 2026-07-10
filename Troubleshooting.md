@@ -139,33 +139,34 @@ Terminal — instead of Git Bash.
 X11 forwarding requires Unix domain sockets and is not supported on Windows. `etr`
 rejects `-X`/`-Y` at startup with a clear error rather than attempting to connect.
 
-## Windows: Backspace deletes wrong / prompt only appears after pressing Enter
+## Windows: Backspace acts like delete / doesn't erase
 
-Two symptoms that appeared only from a Windows `etr` client to a Unix host (not
-over plain `ssh` from the same machine):
+From a Windows `etr` client to a Unix host, Backspace could act like a delete,
+fail to erase, or show `^?`/`^H`. The Windows console delivers legacy key codes
+to raw byte reads — Backspace as `0x08` — while a Unix PTY expects the xterm
+convention `0x7f` (DEL) to match the default `stty erase`.
 
-- **Backspace misbehaves** (acts like a delete, doesn't erase, or shows `^?`/`^H`).
-  The Windows console delivers legacy key codes to raw byte reads — Backspace as
-  `0x08` — while a Unix PTY expects the xterm convention `0x7f` (DEL) to match the
-  default `stty erase`.
-- **Blank screen until you press Enter.** The remote shell's initial prompt was
-  produced before the client's data channel was fully live, so nothing showed
-  until a keystroke forced a fresh prompt.
+**Fixed in v0.6.3+.** The client now puts the Windows console into
+virtual-terminal mode, so keys are sent as the xterm byte sequences the remote
+expects (Backspace → DEL). Upgrade the Windows `etr` client to 0.6.3 or later:
 
-**Fix**: both are resolved in **v0.6.3+**. The client now puts the Windows console
-into virtual-terminal mode (so keys are sent as the xterm byte sequences the
-remote expects — Backspace → DEL, arrows → escape sequences), and `etrs` defers
-reading the shell until the client's channel is established so the first prompt is
-delivered immediately. Upgrade both `etr` and `etrs` to 0.6.3 or later:
-
-```bash
+```powershell
 etr --version
-ssh user@host etrs --version
 ```
 
-If you are pinned to an older `etr` and cannot upgrade, most Windows terminals let
-you remap the Backspace key to send DEL (`0x7f`) as a workaround for the first
-symptom.
+If you can't upgrade, most Windows terminals let you remap the Backspace key to
+send DEL (`0x7f`) as a workaround.
+
+## Windows: first line of typing isn't echoed until you press Enter
+
+**Known, unresolved** ([issue #54](https://github.com/l1a/etr/issues/54)). From a
+Windows `etr` client, the remote prompt appears normally, but the **first line**
+you type isn't echoed until you press Enter — after which the whole line appears
+and runs, and the session behaves normally from then on. It does not happen
+linux→linux and isn't shell-specific. The keystrokes do reach the server, but the
+Windows client batches the first line into a single send instead of delivering it
+per keystroke. There is no workaround yet beyond the (harmless) extra Enter;
+progress is tracked in the issue.
 
 ## Checking the server log
 
