@@ -139,6 +139,34 @@ Terminal — instead of Git Bash.
 X11 forwarding requires Unix domain sockets and is not supported on Windows. `etr`
 rejects `-X`/`-Y` at startup with a clear error rather than attempting to connect.
 
+## Windows: Backspace deletes wrong / prompt only appears after pressing Enter
+
+Two symptoms that appeared only from a Windows `etr` client to a Unix host (not
+over plain `ssh` from the same machine):
+
+- **Backspace misbehaves** (acts like a delete, doesn't erase, or shows `^?`/`^H`).
+  The Windows console delivers legacy key codes to raw byte reads — Backspace as
+  `0x08` — while a Unix PTY expects the xterm convention `0x7f` (DEL) to match the
+  default `stty erase`.
+- **Blank screen until you press Enter.** The remote shell's initial prompt was
+  produced before the client's data channel was fully live, so nothing showed
+  until a keystroke forced a fresh prompt.
+
+**Fix**: both are resolved in **v0.6.3+**. The client now puts the Windows console
+into virtual-terminal mode (so keys are sent as the xterm byte sequences the
+remote expects — Backspace → DEL, arrows → escape sequences), and `etrs` defers
+reading the shell until the client's channel is established so the first prompt is
+delivered immediately. Upgrade both `etr` and `etrs` to 0.6.3 or later:
+
+```bash
+etr --version
+ssh user@host etrs --version
+```
+
+If you are pinned to an older `etr` and cannot upgrade, most Windows terminals let
+you remap the Backspace key to send DEL (`0x7f`) as a workaround for the first
+symptom.
+
 ## Checking the server log
 
 The server log is at `~/.local/state/etr/etrs.log` **on the remote host**:
