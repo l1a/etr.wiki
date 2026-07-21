@@ -157,16 +157,49 @@ etr --version
 If you can't upgrade, most Windows terminals let you remap the Backspace key to
 send DEL (`0x7f`) as a workaround.
 
+## Windows: special characters "eaten" / zellij needs Ctrl-g where SSH doesn't
+
+From a Windows `etr` client, some keystrokes (control characters, keys that
+full-screen apps like zellij rely on) could be dropped, so keybindings didn't
+register the way they do over SSH.
+
+**Fixed in v0.6.5+.** The client previously read stdin through Rust std's
+`ReadConsoleW` shim, which dropped bytes that weren't valid UTF-8. It now reads
+the console input handle directly (`ReadFile` with virtual-terminal input), so
+every keystroke — control characters, arrows, Unicode — reaches the remote
+intact. Upgrade the Windows `etr` client to 0.6.5 or later (`etr --version`).
+
 ## Windows: first line of typing isn't echoed until you press Enter
 
-**Known, unresolved** ([issue #54](https://github.com/l1a/etr/issues/54)). From a
-Windows `etr` client, the remote prompt appears normally, but the **first line**
-you type isn't echoed until you press Enter — after which the whole line appears
-and runs, and the session behaves normally from then on. It does not happen
-linux→linux and isn't shell-specific. The keystrokes do reach the server, but the
-Windows client batches the first line into a single send instead of delivering it
-per keystroke. There is no workaround yet beyond the (harmless) extra Enter;
-progress is tracked in the issue.
+**Fixed in v0.6.5+** ([issue #54](https://github.com/l1a/etr/issues/54)). The
+remote prompt appeared normally, but the **first line** you typed wasn't echoed
+until you pressed Enter. The cause was timing: the client's stdin reader issued
+its first `ReadFile` while the console was still in cooked/line mode (raw mode is
+only enabled after the connection is established), so that first read stayed
+line-buffered until Enter. The client now waits until raw + virtual-terminal
+mode is active before its first read, so the first line echoes per keystroke.
+Upgrade the Windows `etr` client to 0.6.5 or later.
+
+## Windows: local terminal unusable after a session ends (Enter stops working / mouse wheel prints escapes)
+
+After a Windows `etr` session ended — a clean exit, the `~.` escape, or a hard
+drop (remote reboot) — the local terminal could be left broken: typed characters
+echoed but Enter didn't submit, the mouse wheel printed escape sequences, or the
+cursor was hidden/stuck on an alternate screen.
+
+**Fixed in v0.6.5+.** Two causes: (1) a remote full-screen app (zellij, vim,
+less) leaves the local terminal in alternate-screen / mouse-reporting /
+bracketed-paste / hidden-cursor modes that aren't undone if the session dies
+before the app cleans up — `etr` now emits the corresponding VT resets on exit;
+(2) the Windows console was left in virtual-terminal-input mode (which breaks the
+local shell's Enter), because crossterm's raw-mode restore doesn't clear that
+flag — `etr` now restores the console's exact original modes on exit. Upgrade the
+Windows `etr` client to 0.6.5 or later.
+
+Note: if you exit the *remote shell* with `exit` and `etr` gets stuck showing
+"Reconnecting…" instead of quitting, use `~.` to force-quit (the terminal is
+restored either way). This can happen when the server's disconnect signal races
+the connection close; it is tracked as a server-side follow-up.
 
 ## Checking the server log
 
