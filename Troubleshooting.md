@@ -196,10 +196,11 @@ local shell's Enter), because crossterm's raw-mode restore doesn't clear that
 flag — `etr` now restores the console's exact original modes on exit. Upgrade the
 Windows `etr` client to 0.6.5 or later.
 
-Note: if you exit the *remote shell* with `exit` and `etr` gets stuck showing
+Note: in rare cases, if you exit the *remote shell* with `exit` and `etr` shows
 "Reconnecting…" instead of quitting, use `~.` to force-quit (the terminal is
-restored either way). This can happen when the server's disconnect signal races
-the connection close; it is tracked as a server-side follow-up.
+restored either way). This has been seen once and could not be reproduced; the
+cause is unconfirmed. If you can reproduce it, please attach `etr -vvv` and
+`etrs` logs to an issue.
 
 ## Checking the server log
 
