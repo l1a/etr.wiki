@@ -31,6 +31,16 @@ This installs two binaries to `~/.cargo/bin`:
 
 The remote host needs `etrs` in its PATH. If the remote also has Rust installed, run `cargo install etr` there too. Otherwise copy the `etrs` binary manually and ensure it's in PATH for SSH sessions (add `~/.cargo/bin` to PATH in `~/.bashrc` or `~/.zshrc`).
 
+### Arch Linux (AUR)
+
+Prebuilt binaries (x86_64 and aarch64) are packaged as [`etr-terminal-bin`](https://aur.archlinux.org/packages/etr-terminal-bin):
+
+```bash
+paru -S etr-terminal-bin   # or: yay -S etr-terminal-bin
+```
+
+This installs both `etr` and `etrs` to `/usr/bin`. Note: the AUR packages named `etr` and `etr-bin` are an unrelated ECMP-traceroute tool that also installs `/usr/bin/etr` — `etr-terminal-bin` conflicts with them, so only one can be installed at a time.
+
 ## Connect
 
 ```bash
