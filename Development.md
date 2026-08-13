@@ -55,25 +55,75 @@ just e2e-udp-concurrent
 just stress-local
 ```
 
+## Installing
+
+```bash
+just install              # release binaries + man pages + completions, from this checkout
+just install-tag 0.7.1    # a released tag instead -- all three artefacts FROM that tag
+```
+
+`just install` installs **both binaries in release mode** together with the man pages and
+completions. The dependency chain is the point: `cargo install` alone replaces only the
+binaries, leaving man pages and completions at whatever version last ran their recipe.
+
+*Changed in v0.7.1:* `install` previously installed the **debug** binaries and no completions,
+and a separate `install-release` existed. That recipe is gone -- `install` now does what it
+says.
+
+`just install-tag` is for installing a release. It makes the three artefacts agree, which a
+hand-typed `cargo install --git --tag` does not: binaries from the tag, completions generated
+by **the installed binary** so they cannot disagree with its CLI, and man pages read from the
+tag. Because `man/build/` is gitignored in this repo, the man-page step reports "not tracked at
+that tag" and leaves existing pages alone -- the binaries and completions still install.
+
 ## Installing Shell Completions
 
 `just install-completions` generates and installs tab-completions for both `etr` and `etrs`
-into the correct XDG directories for all six supported shells:
+for all six supported shells. It is run automatically by `just install`.
 
-```bash
-just install-completions
-```
-
-| Shell | Installed path | Auto-loaded? |
+| Shell | Installed path | Loaded automatically? |
 |-------|---------------|-------------|
 | bash | `$XDG_DATA_HOME/bash-completion/completions/` | Yes (bash-completion ≥ 2.x) |
-| zsh | `$XDG_DATA_HOME/zsh/site-functions/` | Yes (in zsh's default `$fpath`) |
+| zsh | `$XDG_DATA_HOME/zsh/site-functions/` | **Usually NOT -- checked at install time** |
 | fish | `$XDG_CONFIG_HOME/fish/completions/` | Yes |
 | elvish | `$XDG_CONFIG_HOME/elvish/lib/` | Needs `eval (slurp < …)` in `rc.elv` |
-| nushell | `$XDG_CONFIG_HOME/nushell/completions/` | Needs `source` in `config.nu` |
-| powershell | `$XDG_CONFIG_HOME/powershell/` | Needs `. …` in `$PROFILE` |
+| nushell | `$XDG_CONFIG_HOME/nushell/autoload/` — but `%APPDATA%\nushell\autoload` on Windows | Yes |
+| powershell | `$XDG_CONFIG_HOME/powershell/` | Needs `. …` in `$PROFILE`; **NOT active on Windows** |
 
-The recipe prints sourcing instructions at the end of the run for the shells that require them.
+Three of those rows were wrong before v0.7.1 and are worth reading:
+
+- **zsh is checked, not assumed.** zsh reads completion functions **only** from directories
+  named in `fpath`, and `site-functions` is not on it by default on any distribution -- the
+  table used to claim otherwise. The installer now asks an *interactive* zsh and, if the
+  directory is missing, prints the exact `fpath+=(…)` line to add. It must be interactive: a
+  non-interactive zsh sources neither `.zshrc` nor anything it includes, so it reports the
+  built-in default and gets the answer wrong just as confidently.
+- **nushell's directory is `autoload`, not `completions`** -- and on Windows
+  `$nu.user-autoload-dirs` is exactly `%APPDATA%\nushell\autoload`, one entry. nushell there never
+  reads the XDG path, so until v0.7.1 the file was written where nothing would ever load it and
+  the recipe reported success anyway.
+- **PowerShell on Windows** loads `$PROFILE`, which lives under `Documents\PowerShell` and can be
+  moved by OneDrive redirection. The file is still written to the XDG path but is now reported
+  as `NOT ACTIVE` there rather than implying it will be read.
+
+**A shell whose generation fails now fails the whole recipe** rather than being logged and
+skipped under a success message.
+
+### The cross-repo standard
+
+`scripts/install_completions.py`, `scripts/install_man.py` and `templates/justfile-common.just`
+are vendored **byte-identically** across `etr`, `retch` and `rusticprofile`. The justfile carries
+the shared recipes between `# >>> COMMON (template v2)` and `# <<< COMMON`, with project facts
+(`BINS`, `MAN_PAGES`) in a `PROJECT` header above -- etr is the two-binary case that shape exists
+for.
+
+Python rather than shell recipes is what makes them work here: a `bash` shebang recipe cannot run
+on Windows without `cygpath`, which is the "just recipes unusable from native Windows shells" gap
+this closes.
+
+**`just standard-check` runs the helpers' own `--self-test`, and `just check` depends on it.** It
+is not a text diff -- three separate repositories cannot diff each other's files, and a diff would
+pass happily on a repo that never adopted the standard.
 
 ## Running Benchmarks
 
