@@ -114,6 +114,7 @@ ssh user@host etrs --version
 If `who` or `last` shows you logged in when you're not, or shows duplicate entries, the `etrs` session exited without writing a clean logout record.
 
 - **v0.4.5+**: `etrs` handles SIGTERM and SIGHUP and writes the logout record before exiting, so this should not occur for normal kills.
+- **Before v0.7.8**: a session that ended by its **reconnect window expiring** — the usual way a session ends when you simply walk away — never wrote the logout record at all. Only the signal and shell-exit paths did. Upgrade to 0.7.8 or later if you see stale entries from abandoned sessions.
 - **Older versions / SIGKILL**: SIGKILL cannot be caught; no cleanup is possible. The stale entry will eventually expire from the utmp database when the system is rebooted or a new session takes the same PTY slot.
 
 To verify which session is stale, compare the PID in the `who` output against running processes:
@@ -201,6 +202,21 @@ Note: in rare cases, if you exit the *remote shell* with `exit` and `etr` shows
 restored either way). This has been seen once and could not be reproduced; the
 cause is unconfirmed. If you can reproduce it, please attach `etr -vvv` and
 `etrs` logs to an issue.
+
+## `etrs` won't die / `kill` seems to do nothing
+
+Fixed in **0.7.8**. Before that, `kill <etrs-pid>` on a server running a remote command
+(`etr host 'cmd'`) appeared to do nothing: the server logged `shutting down after signal`
+and then stayed alive until the command finished on its own — forever, for a long-running
+one. `kill -9` was the only thing that worked.
+
+The signal was never the problem. Two internal tasks only finish when the remote command
+exits, and one of them held the pseudo-terminal open, so the command was never hung up —
+each waiting on the other. Interactive sessions were unaffected, because a login shell exits
+by itself and breaks the cycle, so this only ever showed up with `etr host 'command'`.
+
+Since 0.7.8 the server hangs the command up (`SIGHUP`, escalating to `SIGKILL`) on every
+shutdown path, and exits in well under a second.
 
 ## Running etr from cron, systemd, CI or a script
 

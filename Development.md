@@ -47,7 +47,8 @@ just e2e-env-local
 # Run local end-to-end tests for remote command execution (etr host 'command')
 # Part 1: sentinel echo + clean exit; Part 2: fast-exit regression (must not hang);
 # Part 3: output survives redirected stdin; Part 4: a stdin-reading command sees EOF;
-# Part 5/6: runs with no controlling terminal / refuses an interactive session there
+# Part 5/6: runs with no controlling terminal / refuses an interactive session there;
+# Part 7: SIGTERM tears the server down instead of waiting for the remote command
 just e2e-cmd-local
 
 # Regression test: concurrent UDP senders through -L (v0.4.9 per-sender routing)
