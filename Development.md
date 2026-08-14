@@ -57,6 +57,28 @@ just e2e-udp-concurrent
 just stress-local
 ```
 
+## Cleaning up
+
+Two separate recipes, deliberately kept apart:
+
+```bash
+just clean          # build artifacts only -- never touches a running process
+just clean-procs    # leftover test processes and tmux sessions, after confirming
+```
+
+`just clean` removes `target/`, `man/build/`, `tools/stress/target/` (a separate crate, so
+the root `cargo clean` never reaches it) and the `etrs_fwd.json.gz` profile capture.
+
+`just clean-procs` handles the other half. It lists every `etrs` and `stress_tool` process
+you own and every tmux session matching `etr_*`, **then asks before killing anything** —
+because an abandoned test server and the server hosting a live remote session look identical
+to `pkill`, but not to a human reading start times. Answer with `CLEAN_CONFIRM=y` from a
+script. It sends `SIGTERM` first and escalates to `SIGKILL` for anything still alive.
+
+> Until 0.7.7, `just clean` began with `pkill -x etrs` — so clearing build output silently
+> killed every `etr` session on the machine, including live remote ones. If you are on an
+> older version, be aware of that before running it on a box you are working on remotely.
+
 ## Installing
 
 ```bash
