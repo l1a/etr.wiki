@@ -45,7 +45,8 @@ just e2e-reverse-local
 just e2e-env-local
 
 # Run local end-to-end tests for remote command execution (etr host 'command')
-# Part 1: sentinel echo + clean exit; Part 2: fast-exit regression (must not hang)
+# Part 1: sentinel echo + clean exit; Part 2: fast-exit regression (must not hang);
+# Part 3: output survives redirected stdin; Part 4: a stdin-reading command sees EOF
 just e2e-cmd-local
 
 # Regression test: concurrent UDP senders through -L (v0.4.9 per-sender routing)
