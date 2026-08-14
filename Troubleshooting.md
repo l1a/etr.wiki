@@ -202,6 +202,30 @@ restored either way). This has been seen once and could not be reproduced; the
 cause is unconfirmed. If you can reproduce it, please attach `etr -vvv` and
 `etrs` logs to an issue.
 
+## Running etr from cron, systemd, CI or a script
+
+Two things used to go wrong when `etr` ran without a terminal attached. Both are fixed;
+upgrade the client to **0.7.6 or later** (the stdin half needs **0.7.5 or later**).
+
+**`etr` panicked with `exit 101`** and a message like
+`called `Result::unwrap()` on an `Err` value: Os { code: 6, … "No such device or address" }`.
+Entering raw mode needs a controlling terminal — it opens `/dev/tty` — and there isn't one
+under cron, a systemd unit, a CI job or an agent shell. Since 0.7.6:
+
+- **`etr host 'command'` runs anyway**, without raw mode. This is the supported way to use
+  `etr` non-interactively, and its output is plain — no terminal escape sequences are
+  emitted, so redirecting to a file or piping into another program gives you clean bytes.
+- **`etr host` with no command exits 1** with a message naming the missing terminal. There
+  is nothing to interact with, and the remote shell would never exit on its own, so it
+  would hang rather than return. Pass the command as arguments instead.
+
+**A command's output went missing** when stdin was redirected — `etr host 'cmd' </dev/null`,
+or anything with a pipe on stdin, printed nothing and exited 0. Fixed in 0.7.5.
+
+If you are scripting `etr`, note that a command which *reads* stdin works too:
+`printf 'data\n' | etr host 'cat'`. The client relays `VEOF` when your local stdin ends, so
+the remote program sees EOF and exits, just as pressing Ctrl-D in a terminal would.
+
 ## Checking the server log
 
 The server log is at `~/.local/state/etr/etrs.log` **on the remote host**:
