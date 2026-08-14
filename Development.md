@@ -26,10 +26,10 @@ cargo build --release
 We maintain a comprehensive suite of static checks, unit tests, and automated end-to-end tests:
 
 ```bash
-# Run formatting and clippy lints
+# Run formatting and clippy lints (also runs standard-check)
 just check
 
-# Run unit and integration tests (110 tests)
+# Run unit and integration tests (112 tests)
 just test
 
 # Run local end-to-end session and reconnect tests (launches etr in tmux)
@@ -111,11 +111,11 @@ skipped under a success message.
 
 ### The cross-repo standard
 
-`scripts/install_completions.py`, `scripts/install_man.py` and `templates/justfile-common.just`
-are vendored **byte-identically** across `etr`, `retch` and `rusticprofile`. The justfile carries
-the shared recipes between `# >>> COMMON (template v2)` and `# <<< COMMON`, with project facts
-(`BINS`, `MAN_PAGES`) in a `PROJECT` header above -- etr is the two-binary case that shape exists
-for.
+`scripts/install_completions.py`, `scripts/install_man.py`, `scripts/gate_conformance.py` and
+`templates/justfile-common.just` are vendored **byte-identically** across `etr`, `retch` and
+`rusticprofile`. The justfile carries the shared recipes between `# >>> COMMON (template v3)` and
+`# <<< COMMON`, with project facts (`BINS`, `MAN_PAGES`) in a `PROJECT` header above -- etr is the
+two-binary case that shape exists for.
 
 Python rather than shell recipes is what makes them work here: a `bash` shebang recipe cannot run
 on Windows without `cygpath`, which is the "just recipes unusable from native Windows shells" gap
@@ -124,6 +124,13 @@ this closes.
 **`just standard-check` runs the helpers' own `--self-test`, and `just check` depends on it.** It
 is not a text diff -- three separate repositories cannot diff each other's files, and a diff would
 pass happily on a repo that never adopted the standard.
+
+It also runs `scripts/gate_conformance.py` against the justfile, which asserts that the guards in
+`pr`, `open-pr` and `merge-pr` are still present -- **with comments stripped first**, so a comment
+explaining a guard cannot satisfy the check for a recipe that has lost it. This is a *structural*
+check: it proves a guard exists, not that it works. The install helpers are pure functions their
+self-test can call, whereas these recipes run the suite, push branches and merge PRs, so actually
+executing them from `check` would be slow and occasionally destructive.
 
 ## Running Benchmarks
 
@@ -183,6 +190,35 @@ then prints a manual checklist (CLI `--help`, config docs, `PROTOCOL.md`, `READM
 [AGENTS.md](https://github.com/l1a/etr/blob/main/AGENTS.md) in the main repo for the
 full checklist this automates.
 
+The confirmation accepts `PR_CONFIRM=y`, an interactive terminal, or piped input under a
+ten-second bound, so the gate can be answered from a script, a CI job or an agent. This is
+**not** a bypass: every path still requires an explicit `y`. It widens *who can answer*, not
+*what counts as an answer* — the previous bare `read` blocked forever on a stdin nobody was
+holding, which reads as the gate rejecting the change rather than as a question nobody heard.
+
+Then open the PR through the gated recipe rather than calling `gh` directly:
+
+```bash
+just open-pr
+```
+
+It runs `just pr` first and only then `gh pr create`, and it pushes the branch when it has no
+upstream — otherwise `gh pr create` would have no remote branch to open from and would fail
+*after* the gate printed "Gate passed". It pushes **only** in that case; doing so
+unconditionally would silently publish existing commits.
+
+Install the repository's git hooks once per clone:
+
+```bash
+just install-hooks
+```
+
+This installs `scripts/hooks/pre-push`, which runs the gate before a push. It backs up any
+existing hook rather than clobbering it, and asks `git rev-parse --git-path hooks` instead of
+assuming `.git/hooks` (wrong in a worktree or submodule). The hook skips on `GIT_NO_CHECK=1`
+and exits 0 when `just` is absent — refusing a push for someone without the toolchain would
+make the repo unusable rather than safer.
+
 After a PR is merged, run:
 
 ```bash
@@ -191,3 +227,11 @@ just merge-pr
 
 This squash-merges via `gh`, switches to `main`, pulls, deletes the local feature
 branch, and resets `WIP.md` for the next session.
+
+It refuses to merge in three cases, not one: a **failing** check, checks **still running**
+(rather than racing them), and an **empty** status rollup — because "nothing ran" is not
+"everything passed", and a single failure arm cannot tell those apart. `gh pr merge` will
+happily merge a red PR when the repository has no branch protection, so this recipe is the
+gate. The empty case is compared as a **string** rather than through `jq -e length`: `gh --jq`
+is gh's built-in jq, while an external `jq` is not on a default Windows PATH, and a gate that
+silently degrades where its dependency is missing is the thing being fixed.
