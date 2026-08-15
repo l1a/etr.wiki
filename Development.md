@@ -76,9 +76,15 @@ because an abandoned test server and the server hosting a live remote session lo
 to `pkill`, but not to a human reading start times. Answer with `CLEAN_CONFIRM=y` from a
 script. It sends `SIGTERM` first and escalates to `SIGKILL` for anything still alive.
 
+The **e2e recipes** follow the same rule as of 0.7.8: each snapshots the matching pids before
+it starts anything and reaps only what appeared since, so running the test suite never
+touches a live session. Matching by process name cannot tell a leftover from somebody's real
+session; a pid that did not exist a moment ago can only belong to the test.
+
 > Until 0.7.7, `just clean` began with `pkill -x etrs` — so clearing build output silently
-> killed every `etr` session on the machine, including live remote ones. If you are on an
-> older version, be aware of that before running it on a box you are working on remotely.
+> killed every `etr` session on the machine, including live remote ones. The e2e recipes and
+> `stress-local` carried the same `pkill` until 0.7.8. If you are on an older version, be
+> aware of that before running either on a box you are working on remotely.
 
 ## Installing
 
