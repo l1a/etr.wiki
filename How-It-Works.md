@@ -40,16 +40,25 @@ mosh is the inspiration for the bootstrap model. etr differs in a few ways:
 `etr` runs:
 
 ```
-ssh -p <port> <host> etrs
+ssh -p <port> [-4|-6] <host> etrs
 ```
+
+(the `-4`/`-6` is passed only when `--prefer-ipv4`/`--prefer-ipv6` was given *and* the host
+actually has an address of that family — see [Configuration](Configuration#ipv4--ipv6))
 
 and writes the bootstrap lines to the SSH process's stdin:
 
 ```
 SESSION_ID/PASSKEY/TERM\n
 [KEY=VALUE\n ...]        # env vars — LANG, LC_*, COLORTERM, TERM_PROGRAM forwarded automatically
+[ETRX11:true\n]          # optional: request X11 forwarding
+[ETRPREFER:<4|6>\n]      # optional: the client's -4/-6 preference, for the server's -L targets
 [ETRCMD:<command>\n]     # optional: run a command instead of an interactive shell
 ```
+
+Every optional line really is optional, and a line the server does not recognise is
+treated as an env var and then dropped for want of a `=` — so a newer client and an older
+server interoperate in both directions.
 
 `etrs` generates an ephemeral self-signed TLS certificate, binds a QUIC port, and prints `PORT <n> CERT <cert_der_hex>` to stdout, then forks:
 

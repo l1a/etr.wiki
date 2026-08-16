@@ -29,7 +29,7 @@ We maintain a comprehensive suite of static checks, unit tests, and automated en
 # Run formatting and clippy lints (also runs standard-check)
 just check
 
-# Run unit and integration tests (112 tests)
+# Run unit and integration tests (145 tests)
 just test
 
 # Run local end-to-end session and reconnect tests (launches etr in tmux)
@@ -50,6 +50,11 @@ just e2e-env-local
 # Part 5/6: runs with no controlling terminal / refuses an interactive session there;
 # Part 7: SIGTERM tears the server down instead of waiting for the remote command
 just e2e-cmd-local
+
+# Run local end-to-end tests for the -4/-6 address-family preference
+# Part 1/2: -4 and -6 change the family actually connected over;
+# Part 3: -6 against an IPv4-only target falls back instead of failing
+just e2e-family-local
 
 # Regression test: concurrent UDP senders through -L (v0.4.9 per-sender routing)
 just e2e-udp-concurrent

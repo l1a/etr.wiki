@@ -11,6 +11,8 @@ Arguments:
 
 Connection options:
   -s, --ssh-port PORT                          SSH port for bootstrap [default: 22 or config ssh_port]
+  -4, --prefer-ipv4                            Prefer IPv4 (falls back to IPv6; see IPv4 / IPv6 below)
+  -6, --prefer-ipv6                            Prefer IPv6 (falls back to IPv4; see IPv4 / IPv6 below)
   --server-path PATH                           Path to etrs on the remote host [default: etrs or config server_path]
   -v, -vv, -vvv                                Verbosity level (see Verbosity levels below)
 
@@ -60,6 +62,7 @@ etr --merge-config
 |-----|------|---------|-------------|
 | `ssh_port` | integer | `22` | SSH port used for the bootstrap connection. Equivalent to `-s`. |
 | `server_path` | string | `"etrs"` | Path to the `etrs` binary on remote hosts. Equivalent to `--server-path`. |
+| `address_family` | string | `"auto"` | Which IP version to try first: `"ipv4"`, `"ipv6"` or `"auto"`. Equivalent to `-4` / `-6`. An unrecognised value is treated as `"auto"`. |
 | `log_path` | string | `~/.local/state/etr/etr.log` | Client log file path. Equivalent to `--log-path`. Only written when `-v` or higher is passed. |
 | `server_log_path` | string | `~/.local/state/etr/etrs.log` | Server log file path on the remote host. Equivalent to `--server-log-path`. |
 | `gateway_ports` | boolean | `false` | Bind local forwarded ports on all interfaces instead of loopback. Equivalent to `-g`. |
@@ -72,6 +75,7 @@ etr --merge-config
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | `reconnect_timeout` | integer (seconds) | `1800` | How long `etrs` keeps a session alive while the client is disconnected. Overridden by `--reconnect-timeout` or `ETR_SERVER_NETWORK_TMOUT`. |
+| `address_family` | string | `"auto"` | Which IP version `etrs` tries first for `-L` forward targets, and which wildcard address it binds when `-b` is not given (`"ipv4"` → `0.0.0.0`; `"ipv6"`/`"auto"` → `[::]`). Equivalent to `etrs -4` / `-6`. A connecting client's own `-4`/`-6` wins for forward targets. |
 
 ### Example config
 
@@ -128,7 +132,9 @@ etrs [OPTIONS]
 
 Options:
   -p, --port PORT              QUIC port to bind [default: 0 = OS-assigned]
-  -b, --bind ADDR              IP address to bind [default: [::] = dual-stack]
+  -b, --bind ADDR              IP address to bind [default: [::] = dual-stack, or 0.0.0.0 under -4]
+  -4, --prefer-ipv4            Bind 0.0.0.0 by default; try IPv4 first for -L forward targets
+  -6, --prefer-ipv6            Try IPv6 first for -L forward targets
   --reconnect-timeout SECS     Session keep-alive timeout [default: 1800 or config server.reconnect_timeout]
   -v, -vv, -vvv                Verbosity level (see below)
   --log-path PATH              Server log file path [default: ~/.local/state/etr/etrs.log]
@@ -136,6 +142,36 @@ Options:
   -h, --help
   -V, --version
 ```
+
+## IPv4 / IPv6
+
+Both binaries are dual-stack by default: `etrs` binds `[::]`, which also serves IPv4
+clients, and `etr` connects over whichever family the resolver returns first.
+
+`-4` / `--prefer-ipv4` and `-6` / `--prefer-ipv6` change which family is tried first —
+for the SSH bootstrap, the QUIC session, and forward targets on **both** sides. The
+client's choice is sent to `etrs` during bootstrap, so `-L` targets (which the server
+resolves) follow it too.
+
+```bash
+etr -6 user@example.com                        # prefer IPv6 for this session
+etr -4 -L 5432:db.internal:5432 user@jumphost  # …and for the forward target on the server
+```
+
+**They are a preference, not a restriction** — this is the one place `etr` deliberately
+differs from `ssh`, whose `-4`/`-6` forbid the other family outright. If the host has no
+address of the requested family, or none the kernel can route to, `etr` uses the other
+family and reports the fallback at `-v`:
+
+```
+[etr] ipv6 requested, but example.com has no such address — letting ssh choose the family
+```
+
+So `-6` can never turn a working connection into a failure. The two flags are mutually
+exclusive; the config-file equivalent is `address_family` (see above).
+
+A host reached through an `ssh_config` `Host` alias that does not resolve in DNS gets no
+family flag passed to `ssh` at all, so aliases keep working unchanged.
 
 ## Verbosity levels
 

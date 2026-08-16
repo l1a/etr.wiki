@@ -100,6 +100,26 @@ QUIC runs over UDP. If your network blocks outbound UDP on high ports, etr canno
 - Ask your network admin to allow UDP on high ports
 - Use a VPN that permits UDP
 
+## Connects over the wrong IP family (or one family is slow / filtered)
+
+By default `etr` uses whichever address the resolver returns first for a dual-stack host,
+so a host whose IPv6 path is slow, filtered or blackholed can make a session sluggish or
+fail while IPv4 would have worked (and vice versa).
+
+```bash
+etr -4 user@host    # prefer IPv4
+etr -6 user@host    # prefer IPv6
+```
+
+These are preferences, not restrictions: if the host has no address of that family, or
+none the kernel can route to, `etr` uses the other one and says so at `-v`. Set it
+permanently with `address_family = "ipv4"` (or `"ipv6"`) under `[client]` in
+`~/.config/etr/config.toml`. See [Configuration](Configuration#ipv4--ipv6).
+
+Note that `-4`/`-6` cannot help with a route that *exists* but silently drops traffic —
+the routing probe can only see the routing table, not the far end. There the fix is to
+force the other family and, if it works, to look at the tunnel or firewall dropping it.
+
 ## Version mismatch between etr and etrs
 
 etr and etrs must be the same version. Ensure both are up to date:

@@ -75,6 +75,11 @@ etr -s 2222 user@host
 # etrs is not in PATH — specify the full path
 etr --server-path /home/user/.cargo/bin/etrs user@host
 
+# Prefer one IP family on a dual-stack host (falls back to the other if
+# there is no usable address of that family)
+etr -6 user@host
+etr -4 user@host
+
 # Verbose output (see connection events)
 etr -v user@host
 
