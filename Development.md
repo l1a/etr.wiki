@@ -142,6 +142,14 @@ Three of those rows were wrong before v0.7.1 and are worth reading:
   moved by OneDrive redirection. The file is still written to the XDG path but is now reported
   as `NOT ACTIVE` there rather than implying it will be read.
 
+**It takes a command NAME, never a path** (v0.8.1). Passing a path made the helper write the
+completion script *over the binary it was asked to read*: the output path is
+`directory / pattern.format(bin=binary)`, and `Path("/dest") / "/abs/path"` discards the left
+operand, so an absolute argument relocated every write onto the path itself. `--from-path` runs
+`[binary]`, so a path *worked for the read* and only broke the write -- generation succeeded and
+then destroyed its own input, exit 0. It is now refused before any file is written. Use
+`just install-completions`, or `python3 scripts/install_completions.py etr etrs --from-path`.
+
 **A shell whose generation fails now fails the whole recipe** rather than being logged and
 skipped under a success message.
 
