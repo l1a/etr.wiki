@@ -62,7 +62,32 @@ just e2e-udp-concurrent
 
 # Run throughput/memory stress tests
 just stress-local
+
+# Sweep the offered UDP rate to find the sustainable one (see the warning below)
+just stress-udp-rate
 ```
+
+### Reading throughput numbers from these recipes
+
+**Do not quote a single figure from `stress-local` as "the throughput".** Until 0.9.2 its UDP
+pump slept 1 ms between sends, so it offered at most ~1000 datagrams/s — about 11 Mb/s at 1400
+bytes, before etr was involved at all. The ~9 Mb/s it reported was that timer, and it was
+recorded in the project notes for several releases as a protobuf encoding limit. It was not:
+the encode path costs ~53 ns per datagram, a ceiling three orders of magnitude higher.
+
+UDP has no flow control, so one offered rate tells you almost nothing:
+
+- pace the pump too slowly and you measure the pacer;
+- pump flat out and you measure buffer overrun — on loopback that offers >1 Gb/s and delivers
+  almost none of it.
+
+`just stress-udp-rate` sweeps the rate and prints delivered vs offered at each step. **Read the
+knee**: the fastest row whose loss is still near zero. Measured on Fedora 44 loopback, etr
+sustains **≥100 Mb/s with 0% loss** — and that is the *pacer's* ceiling, not etr's, because
+`thread::sleep` cannot pace finer than ~100 µs. Finding the real limit needs a busy-wait pacer.
+
+Three of `stress-local`'s four pumps may still report `in 0.0s`; those rows are arithmetic over
+a near-zero interval, not measurements.
 
 ## Cleaning up
 
