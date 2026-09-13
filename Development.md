@@ -26,7 +26,8 @@ cargo build --release
 We maintain a comprehensive suite of static checks, unit tests, and automated end-to-end tests:
 
 ```bash
-# Run formatting and clippy lints (also runs standard-check)
+# Run formatting and clippy lints. Since 0.9.0 this also runs standard-check,
+# man-check (are the committed man pages current?) and packaging-check.
 just check
 
 # Run unit and integration tests (145 tests)
@@ -72,8 +73,10 @@ just clean          # build artifacts only -- never touches a running process
 just clean-procs    # leftover test processes and tmux sessions, after confirming
 ```
 
-`just clean` removes `target/`, `man/build/`, `tools/stress/target/` (a separate crate, so
-the root `cargo clean` never reaches it) and the `etrs_fwd.json.gz` profile capture.
+`just clean` removes `target/`, `tools/stress/target/` (a separate crate, so the root
+`cargo clean` never reaches it) and the `etrs_fwd.json.gz` profile capture. (Before 0.9.0 it
+also removed `man/build/`; the rendered man pages are now tracked at `man/etr.1` and
+`man/etrs.1`, so there is no build directory to clean.)
 
 `just clean-procs` handles the other half. It lists every `etrs` and `stress_tool` process
 you own and every tmux session matching `etr_*`, **then asks before killing anything** —
@@ -279,3 +282,64 @@ happily merge a red PR when the repository has no branch protection, so this rec
 gate. The empty case is compared as a **string** rather than through `jq -e length`: `gh --jq`
 is gh's built-in jq, while an external `jq` is not on a default Windows PATH, and a gate that
 silently degrades where its dependency is missing is the thing being fixed.
+
+## Packaging
+
+etr publishes to five channels: GitHub releases, crates.io, the AUR, COPR and a Homebrew tap.
+All of the packaging lives under `packaging/`, and `just check` guards it offline.
+
+```bash
+just packaging-check            # sentinels intact, every channel agrees with metadata.toml
+just copr-render                # what COPR will be handed, without rpm tooling installed
+just github-metadata --dry-run  # About-box text vs packaging/metadata.toml
+```
+
+### The one rule
+
+**Never write a version or a checksum into a packaging file.** Every template carries
+`@VERSION@` / `@SHA…@` sentinels, and `scripts/render_packaging.py` substitutes them at
+publish time from the tag being released. Nothing in the repository records a release.
+
+That is not a style preference. Five channels each restating the same version and checksum is
+five chances to get one wrong, and the sibling project `retch` paid for it: its AUR PKGBUILD
+sat **eleven releases** out of date while every CI run stayed green. A stale checksum cannot
+be committed here because no checksum is committed, so `packaging-check` only has to assert
+that the sentinels are still present — and the renderer refuses to write a file in which one
+survived.
+
+### Changing the description or licence
+
+Edit `packaging/metadata.toml` and nothing else first, then bring each channel's copy into
+line until `just packaging-check` passes. It is the single source of truth for crates.io, the
+AUR, COPR, Homebrew and the GitHub About box. Two summary fields exist because two channels
+enforce a length: `brew audit` caps `desc` at 80 characters (and rejects a leading article, a
+trailing full stop and the formula's own name), while rpmlint reports `summary-too-long`
+above 79.
+
+### Man pages are tracked
+
+`just man` renders `man/etr.1` and `man/etrs.1` and **both are committed**. A GitHub tag
+tarball contains only tracked files, and the COPR spec and Homebrew formula each install a
+man page out of that tarball — so while the pages lived in a gitignored `man/build/` neither
+channel could ship one.
+
+The `.TH` line embeds the version, so *every* version bump changes both files. `just
+man-check` runs inside `just check` and fails on a stale page, which makes that impossible to
+forget quietly.
+
+### Releasing
+
+The tag is the event: pushing it starts both `release.yml` (GitHub assets) and `copr.yml`
+(the COPR rebuild). The other three channels are pushed from a workstation afterwards,
+because two of them consume the GitHub release assets.
+
+```bash
+git tag v0.9.0 && git push origin v0.9.0
+# wait for release.yml to finish, then:
+just publish        # crates.io -> AUR -> Homebrew
+```
+
+`just publish` **refuses unless `HEAD` is the tag naming the version in `Cargo.toml`**. A
+crates.io version can be yanked but never deleted, and a clean working tree is not the same
+check — `retch` came one command from publishing an untagged version with a perfectly clean
+tree that simply named a release nobody had made.

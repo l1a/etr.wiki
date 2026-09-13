@@ -42,3 +42,7 @@ etr user@host
 ```
 
 That's it. No server daemon to pre-install or configure.
+
+Also available from the [AUR](https://aur.archlinux.org/packages/etr-terminal-bin)
+(`etr-terminal-bin`), COPR (`sudo dnf copr enable kentobias/etr`) and Homebrew
+(`brew install l1a/etr/etr`) — see [[Getting Started]].

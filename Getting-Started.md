@@ -41,6 +41,42 @@ paru -S etr-terminal-bin   # or: yay -S etr-terminal-bin
 
 This installs both `etr` and `etrs` to `/usr/bin`. Note: the AUR packages named `etr` and `etr-bin` are an unrelated ECMP-traceroute tool that also installs `/usr/bin/etr` — `etr-terminal-bin` conflicts with them, so only one can be installed at a time.
 
+This is a **binary** package built from the GitHub release assets, so unlike the COPR and Homebrew packages it installs the binaries only — no man pages and no shell completions.
+
+### Fedora / RHEL (COPR)
+
+Available since 0.9.0:
+
+```bash
+sudo dnf copr enable kentobias/etr
+sudo dnf install etr
+```
+
+Built from source for x86_64 and aarch64. Installs both binaries, both man pages (`man etr`, `man etrs`) and bash/zsh/fish completions.
+
+### macOS and Linux (Homebrew)
+
+Available since 0.9.0:
+
+```bash
+brew install l1a/etr/etr
+```
+
+A source build, so Homebrew installs the Rust toolchain as a build-time dependency the first time — expect the first install to take a few minutes. Both `etr` and `etrs` are installed, along with man pages and completions.
+
+It is a tap rather than homebrew-core: core has notability requirements the project does not meet yet, and a tap needs no approval.
+
+### Which install method?
+
+| Situation | Use |
+|---|---|
+| Any platform with a Rust toolchain | `cargo install etr` |
+| Arch Linux, want a prebuilt binary | `etr-terminal-bin` (AUR) |
+| Fedora/RHEL, want system package management | COPR |
+| macOS, or Linuxbrew | Homebrew |
+
+Whichever you choose, remember the remote host needs `etrs` too.
+
 ## Connect
 
 ```bash
