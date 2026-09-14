@@ -106,6 +106,18 @@ stream, quinn buffers up to that window as one chunk per frame, and past 1024 ch
 the connection. At 4 MB that is ~3500 chunks. It is now 512 KB, and a unit test asserts the
 relationship so it cannot be raised back by accident.
 
+**This is a stopgap, and the upstream half is already fixed.** The underlying defect is
+[quinn-rs/quinn#2809](https://github.com/quinn-rs/quinn/issues/2809) — confirmed a regression by
+the quinn maintainers — where `defragment()` leaves contiguous buffers as separate entries and
+the guard counts retained buffers rather than genuine gaps, so a stream with *no actual gaps*
+trips the limit. The fix,
+[#2814](https://github.com/quinn-rs/quinn/pull/2814), merged on 2026-09-03.
+
+There is nothing to upgrade to yet: the newest published `quinn-proto` is 0.11.17 (2026-08-17),
+which predates the merge. **When a release carrying #2814 appears, bump it and raise the window
+back** — 512 KB costs per-stream bandwidth-delay product (~41 Mb/s at 100 ms RTT against
+~335 Mb/s at 4 MB), which is invisible on loopback but real over distance.
+
 `etrs` now logs the QUIC close reason, so if you ever see an unexplained disconnect, check
 `~/.local/state/etr/etrs.log` for `reason=` before anything else.
 
