@@ -67,6 +67,41 @@ just stress-local
 just stress-udp-rate
 ```
 
+### Measuring throughput properly (one-way)
+
+```bash
+just throughput-local              # through a -L forward vs the raw loopback path
+just throughput-remote HOST        # same, against a remote host over the real network
+THROUGHPUT_SECS=30 just throughput-local
+```
+
+**Use these, not the stress recipes, for any question of the form "how fast is etr".**
+`stress-local` and `stress-udp-rate` drive *echo* workloads: every byte crosses the link twice
+and the number reported is offered load, not goodput. They are not comparable to `iperf3` or
+`nuttcp`, and comparing them anyway produced a real wrong answer here — etr's echo figure was
+read as "29% of the path" when measured one-way it was **97%**.
+
+Both recipes always print the baseline next to etr, because a throughput number alone cannot
+say whether etr or the network is the limit.
+
+Measured on this fleet (2026-09-14):
+
+| path | RTT | raw single-stream TCP | via etr |
+|---|---|---|---|
+| wifi → wired, 12.4 ms | 12.4 ms | 126.7 Mb/s | 122.9 Mb/s (97%) |
+| wired → wired, 10.5 ms | 10.5 ms | 274.0 Mb/s | 504.9 Mb/s (184%) |
+
+**184% is not etr beating the network.** The baseline is one untuned TCP stream, and QUIC's
+loss recovery genuinely beats that on a lossy path — nuttcp measured the same link at 670 Mb/s
+with 395 retransmits. Treat the baseline as a floor, not a capacity; for capacity use
+iperf3/nuttcp with parallel streams.
+
+`throughput-remote` stages two helpers into the remote's `/tmp` and removes them afterwards;
+the host's own installed etr is never touched. It **builds its own portable helpers** because a
+developer config with `-C target-cpu=native` yields binaries that SIGILL on a different CPU —
+and the stress helper survives startup, failing only once data flows, so a version probe misses
+it. Override the baseline with `ETR_REMOTE_RUSTFLAGS` if a host needs something older.
+
 ### Reading throughput numbers from these recipes
 
 **Do not quote a single figure from `stress-local` as "the throughput".** Until 0.9.2 its UDP
