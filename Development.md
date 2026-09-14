@@ -86,8 +86,28 @@ knee**: the fastest row whose loss is still near zero. Measured on Fedora 44 loo
 sustains **≥100 Mb/s with 0% loss** — and that is the *pacer's* ceiling, not etr's, because
 `thread::sleep` cannot pace finer than ~100 µs. Finding the real limit needs a busy-wait pacer.
 
-Three of `stress-local`'s four pumps may still report `in 0.0s`; those rows are arithmetic over
-a near-zero interval, not measurements.
+A pump that stops early is now reported as `DIED AFTER 0.41s of 30s -- NOT a throughput
+measurement`, and the pump prints the reason to stderr. Before 0.9.3 it printed a Mb/s figure
+computed over a near-zero interval instead, which is where this project's older TCP throughput
+numbers came from.
+
+### If a forward tears down the whole session
+
+Fixed in 0.9.3, and worth knowing because the symptom is confusing: a sustained forward used to
+kill the entire QUIC connection — every other forward and the interactive shell — with
+
+```
+ConnectionClose { error_code: INTERNAL_ERROR, reason: "too many gaps in stream buffer" }
+```
+
+"Gaps" implies packet loss; there was none (the kernel's UDP drop counters never moved). The
+cause was `stream_receive_window`: a relay blocked writing to TCP stops draining its QUIC
+stream, quinn buffers up to that window as one chunk per frame, and past 1024 chunks it aborts
+the connection. At 4 MB that is ~3500 chunks. It is now 512 KB, and a unit test asserts the
+relationship so it cannot be raised back by accident.
+
+`etrs` now logs the QUIC close reason, so if you ever see an unexplained disconnect, check
+`~/.local/state/etr/etrs.log` for `reason=` before anything else.
 
 ## Cleaning up
 
