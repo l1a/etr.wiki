@@ -27,10 +27,11 @@ We maintain a comprehensive suite of static checks, unit tests, and automated en
 
 ```bash
 # Run formatting and clippy lints. Since 0.9.0 this also runs standard-check,
-# man-check (are the committed man pages current?) and packaging-check.
+# man-check (are the committed man pages current?) and packaging-check; since
+# 0.10.3, text-check (control bytes and carriage returns in tracked text).
 just check
 
-# Run unit and integration tests (145 tests)
+# Run unit and integration tests (153 tests)
 just test
 
 # Run local end-to-end session and reconnect tests (launches etr in tmux)
@@ -448,3 +449,11 @@ just publish        # crates.io -> AUR -> Homebrew
 crates.io version can be yanked but never deleted, and a clean working tree is not the same
 check — `retch` came one command from publishing an untagged version with a perfectly clean
 tree that simply named a release nobody had made.
+
+The Homebrew leg confirms before it pushes, and takes its answer from `BREW_CONFIRM`, an
+interactive terminal, or piped input — the same three paths as `PR_CONFIRM` and
+`CLEAN_CONFIRM`. **Since 0.10.3 all three accept `y`.** Until then this one alone required
+the literal `yes`, and `BREW_CONFIRM=y` aborted the publish *after* crates.io and the AUR had
+already published, leaving a partially-released version. If you ever meet that state, re-run
+the single leg (`just brew-publish <version>`) rather than `just publish`, which would start
+again from crates.io.
