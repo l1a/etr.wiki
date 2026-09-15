@@ -41,7 +41,7 @@ paru -S etr-terminal-bin   # or: yay -S etr-terminal-bin
 
 This installs both `etr` and `etrs` to `/usr/bin`. Note: the AUR packages named `etr` and `etr-bin` are an unrelated ECMP-traceroute tool that also installs `/usr/bin/etr` — `etr-terminal-bin` conflicts with them, so only one can be installed at a time.
 
-This is a **binary** package built from the GitHub release assets, so unlike the COPR and Homebrew packages it installs the binaries only — no man pages and no shell completions.
+This is a **binary** package built from the GitHub release assets. Since 0.10.2 it also installs both man pages and bash/zsh/fish completions, taken from an arch-independent `etr-extras.tar.gz` release asset — so it now ships the same artefacts as the COPR and Homebrew packages. (Before 0.10.2 it installed the binaries only.)
 
 ### Fedora / RHEL (COPR)
 

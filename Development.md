@@ -306,6 +306,19 @@ release tag is pushed:
 `etrs` (the server) is Unix-only by design — it daemonizes itself via `fork`/`setsid` —
 so Windows release assets ship the `etr` client only.
 
+A sixth job, `extras`, publishes one **architecture-independent** asset,
+`etr-extras.tar.gz`, carrying both man pages and bash/zsh/fish completions for both
+binaries. It exists for the AUR package: `etr-terminal-bin` is a `-bin` package with no
+source tree, and generating completions by running the downloaded binary would break
+whenever the build host's architecture differs from the target's. With the asset, the
+PKGBUILD installs files and executes nothing.
+
+Completions are architecture-independent because clap derives them from the CLI
+definition — and the job *proves* that rather than assuming it: both Linux runners
+generate a set natively and the job fails if they differ by a byte. The man pages are the
+committed `man/etr.1` and `man/etrs.1`, installed as-is and never regenerated with
+mandown, the same rule the COPR spec and Homebrew formula follow.
+
 Linux jobs (both `ci.yml` and `release.yml`) explicitly `apt-get install libutempter0`
 rather than relying on it being preinstalled — the `x86_64` runner image happened to
 have it, but `ubuntu-24.04-arm` didn't, which broke the first `linux-aarch64` release
