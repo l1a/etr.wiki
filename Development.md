@@ -253,13 +253,37 @@ skipped under a success message.
 
 `scripts/install_completions.py`, `scripts/install_man.py`, `scripts/gate_conformance.py` and
 `templates/justfile-common.just` are vendored **byte-identically** across `etr`, `retch` and
-`rusticprofile`. The justfile carries the shared recipes between `# >>> COMMON (template v3)` and
+`rusticprofile`. The justfile carries the shared recipes between `# >>> COMMON (template v4)` and
 `# <<< COMMON`, with project facts (`BINS`, `MAN_PAGES`) in a `PROJECT` header above -- etr is the
 two-binary case that shape exists for.
 
 Python rather than shell recipes is what makes them work here: a `bash` shebang recipe cannot run
 on Windows without `cygpath`, which is the "just recipes unusable from native Windows shells" gap
 this closes.
+
+**v4 exists because that last paragraph was not true of this repo.** Until v0.10.4 `etr`'s own
+`standard-check` was a `#!/usr/bin/env bash` recipe -- the exact shape the sentence above says
+cannot run on Windows -- while `retch` ran four plain `@"{{PY}}"` lines. All three repos declared
+`template v3` regardless, each agreeing with itself, so the marker could not tell them apart.
+
+It was settled in retch's favour even though `etr` and `rusticprofile` were the majority, because
+what decides it is which recipes each repo's `check` actually depends on:
+
+| repo | `check` dependencies that are shell-free |
+|---|---|
+| **retch** | **7 of 7** |
+| **etr** | **2 of 6** |
+| `rusticprofile` | 2 of 4 |
+
+So **`standard-check` has no shebang**, in all three. Dropping `set -euo pipefail` with it costs
+nothing, and that was measured rather than assumed: `just` aborts a plain recipe on the first
+failing line, propagates the exit code, and does not run the remaining lines. No line contains a
+pipe, so `pipefail` was inert.
+
+**This does not yet make `just check` runnable on a native Windows shell here.** `etr` still has
+bash-shebang recipes in its `check` chain (`man-check`, `packaging-check`, `text-check`). That is a
+gap in this repo, stated rather than hidden; closing it means converting those three to Python
+helpers the way retch did in its v0.6.16.
 
 **`just standard-check` runs the helpers' own `--self-test`, and `just check` depends on it.** It
 is not a text diff -- three separate repositories cannot diff each other's files, and a diff would
