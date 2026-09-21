@@ -198,6 +198,11 @@ just install-tag 0.7.1    # a released tag instead -- all three artefacts FROM t
 completions. The dependency chain is the point: `cargo install` alone replaces only the
 binaries, leaving man pages and completions at whatever version last ran their recipe.
 
+*Changed in v0.10.7 (template v6):* `just install` installs the **committed** `man/etr.1` and
+`man/etrs.1` rather than rebuilding them first, so it no longer needs `mandown`. The rebuild dated
+from when the pages lived in a gitignored `man/build/`; they have been tracked since v0.9.0 and
+`man-check` refuses a stale one. If you edited a page's Markdown source, run `just man` yourself.
+
 *Changed in v0.7.1:* `install` previously installed the **debug** binaries and no completions,
 and a separate `install-release` existed. That recipe is gone -- `install` now does what it
 says.
@@ -205,8 +210,9 @@ says.
 `just install-tag` is for installing a release. It makes the three artefacts agree, which a
 hand-typed `cargo install --git --tag` does not: binaries from the tag, completions generated
 by **the installed binary** so they cannot disagree with its CLI, and man pages read from the
-tag. Because `man/build/` is gitignored in this repo, the man-page step reports "not tracked at
-that tag" and leaves existing pages alone -- the binaries and completions still install.
+tag. For a tag from before v0.9.0, when the pages were still gitignored, the man-page step reports
+"not tracked at that tag" and leaves existing pages alone -- the binaries and completions still
+install. From v0.9.0 on the pages are in the tag and install normally.
 
 ## Installing Shell Completions
 
@@ -253,7 +259,7 @@ skipped under a success message.
 
 `scripts/install_completions.py`, `scripts/install_man.py`, `scripts/gate_conformance.py` and
 `templates/justfile-common.just` are vendored **byte-identically** across `etr`, `retch` and
-`rusticprofile`. The justfile carries the shared recipes between `# >>> COMMON (template v4)` and
+`rusticprofile`. The justfile carries the shared recipes between `# >>> COMMON (template v6)` and
 `# <<< COMMON`, with project facts (`BINS`, `MAN_PAGES`) in a `PROJECT` header above -- etr is the
 two-binary case that shape exists for.
 
