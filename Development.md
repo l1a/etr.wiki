@@ -484,7 +484,8 @@ tree that simply named a release nobody had made.
 
 The Homebrew leg confirms before it pushes, and takes its answer from `BREW_CONFIRM`, an
 interactive terminal, or piped input — the same three paths as `PR_CONFIRM` and
-`CLEAN_CONFIRM`. **Since 0.10.3 all three accept `y`.** Until then this one alone required
+`CLEAN_CONFIRM`. **Since 0.10.3 all three accept `y`**, and since 0.10.9 the Homebrew prompt
+says so (`Publish to the tap? [y/N]`) instead of still asking you to type `yes`. Until 0.10.3 this one alone required
 the literal `yes`, and `BREW_CONFIRM=y` aborted the publish *after* crates.io and the AUR had
 already published, leaving a partially-released version. If you ever meet that state, re-run
 the single leg (`just brew-publish <version>`) rather than `just publish`, which would start
