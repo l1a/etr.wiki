@@ -30,8 +30,14 @@ We maintain a comprehensive suite of static checks, unit tests, and automated en
 # man-check (are the committed man pages current?) and packaging-check; since
 # 0.10.3, text-check (control bytes and carriage returns in tracked text). Since
 # 0.10.8 man-check also rebuilds from HEAD's own sources and version, so a commit
-# made without staging man/ fails even though the worktree copy is current.
+# made without staging man/ fails even though the worktree copy is current. Since
+# 0.10.10, wip-check (WIP.md is gitignored, so nothing else can reach it).
 just check
+
+# The two byte-level text guards, separately. LF is the base model for every
+# non-binary file in the tree.
+just text-check       # tracked text: no control bytes, no carriage returns
+just wip-check        # WIP.md: reset_wip.py's own self-test, and WIP.md is LF
 
 # Run unit and integration tests (153 tests)
 just test
@@ -291,7 +297,34 @@ pipe, so `pipefail` was inert.
 **This does not yet make `just check` runnable on a native Windows shell here.** `etr` still has
 bash-shebang recipes in its `check` chain (`man-check`, `packaging-check`, `text-check`). That is a
 gap in this repo, stated rather than hidden; closing it means converting those three to Python
-helpers the way retch did in its v0.6.16.
+helpers the way retch did in its v0.6.16. `wip-check` (0.10.10) was deliberately added as a
+*plain* recipe rather than a fourth shebang one, so the chain is now 3 of 7 shell-free.
+
+## `wip-check` — the one file git cannot protect
+
+`.gitattributes` pins `* text=auto eol=lf` for the whole tree, and `text-check` refuses a carriage
+return in tracked text. Both work **through git**, and `git ls-files` never offers a gitignored
+path — so `WIP.md`, the Syncthing-synced cross-machine handoff file, has no automatic protection
+at all, while `scripts/reset_wip.py` rewrites it on every `just merge-pr`. It is the file most
+likely to pick up the wrong bytes and least likely to be noticed doing it.
+
+`just wip-check` supplies the missing guarantee, in two halves:
+
+- `reset_wip.py --self-test` is about the **code**: it rewrites exactly one state block, refuses
+  on any other match count, and round-trips CRLF *and* LF unchanged.
+- `reset_wip.py --check-endings` is about the **file** as it stands on this machine. An absent
+  `WIP.md` passes — it is per-machine and untracked, so a fresh clone and CI legitimately have
+  none.
+
+The rewrite deliberately **preserves** whatever terminator it finds rather than hardcoding LF.
+`read_text()`/`write_text()` translate silently, so a hardcoded terminator would convert a file as
+a *side effect of a merge* — which is the accident the sibling repo `retch` shipped in its
+v0.17.12, pointing the other way. Keeping the conversion out of the merge path and asserting the
+decision in a guard puts it somewhere a reader can see it.
+
+Counting **bytes** rather than reaching for `grep -c $'\r'` is also deliberate: from an agent
+shell that idiom returns the file's line count wearing a carriage-return costume. `git ls-files
+--eol` (`i/lf w/crlf`) is the oracle for tracked files.
 
 **`just standard-check` runs the helpers' own `--self-test`, and `just check` depends on it.** It
 is not a text diff -- three separate repositories cannot diff each other's files, and a diff would
@@ -371,9 +404,18 @@ This checks you're on a feature branch (not `main`), that `Cargo.toml`'s version
 been bumped past the last tag, that `NOTES.md`'s "Current state" header matches, builds
 the man pages, verifies `Cargo.lock` is committed, runs `just check` and `cargo test`,
 then prints a manual checklist (CLI `--help`, config docs, `PROTOCOL.md`, `README.md`,
-`NOTES.md` gaps, wiki) that you confirm before it reports the gate passed. See
+`NOTES.md`, `WIP.md`, wiki) that you confirm before it reports the gate passed. See
 [AGENTS.md](https://github.com/l1a/etr/blob/main/AGENTS.md) in the main repo for the
 full checklist this automates.
+
+**`NOTES.md` is not a changelog, and `WIP.md` is not a session log.** Both held one until
+0.10.10 — `NOTES.md` ~2,060 lines of per-release entries reaching back to v0.4.6, which buried
+everything load-bearing. History lives in `git log` and the
+[releases](https://github.com/l1a/etr/releases); this wiki carries the user-facing
+documentation. `NOTES.md` now keeps architecture, current state, live gaps and a "Hard-won
+lessons" section — add to it when a change leaves behind a *rule*, and write a good commit
+message when it would only say what changed. `WIP.md` carries work **in flight** only. Finished
+backlog items are deleted rather than struck through.
 
 The confirmation accepts `PR_CONFIRM=y`, an interactive terminal, or piped input under a
 ten-second bound, so the gate can be answered from a script, a CI job or an agent. This is
