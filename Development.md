@@ -28,7 +28,9 @@ We maintain a comprehensive suite of static checks, unit tests, and automated en
 ```bash
 # Run formatting and clippy lints. Since 0.9.0 this also runs standard-check,
 # man-check (are the committed man pages current?) and packaging-check; since
-# 0.10.3, text-check (control bytes and carriage returns in tracked text).
+# 0.10.3, text-check (control bytes and carriage returns in tracked text). Since
+# 0.10.8 man-check also rebuilds from HEAD's own sources and version, so a commit
+# made without staging man/ fails even though the worktree copy is current.
 just check
 
 # Run unit and integration tests (153 tests)
