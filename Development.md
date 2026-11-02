@@ -39,7 +39,7 @@ just check
 just text-check       # tracked text: no control bytes, no carriage returns
 just wip-check        # WIP.md: reset_wip.py's own self-test, and WIP.md is LF
 
-# Run unit and integration tests (153 tests)
+# Run unit and integration tests (157 tests, incl. tools/stress)
 just test
 
 # Run local end-to-end session and reconnect tests (launches etr in tmux)
@@ -126,9 +126,13 @@ UDP has no flow control, so one offered rate tells you almost nothing:
   almost none of it.
 
 `just stress-udp-rate` sweeps the rate and prints delivered vs offered at each step. **Read the
-knee**: the fastest row whose loss is still near zero. Measured on Fedora 44 loopback, etr
-sustains **≥100 Mb/s with 0% loss** — and that is the *pacer's* ceiling, not etr's, because
-`thread::sleep` cannot pace finer than ~100 µs. Finding the real limit needs a busy-wait pacer.
+knee**: the fastest row whose loss is still near zero. Since 0.10.15 `stress_tool` uses a
+deadline-advancing busy-wait pacer (`Pacer`, spinning inside 250 µs) so sub-100 µs intervals are
+not clamped by `thread::sleep`'s ~100 µs timer slack. Measured on Fedora 44 loopback (`arrakis`),
+etr sustains **~112 Mb/s echo goodput at 0.0–0.1% loss** (`100 µs` step = ~224 Mb/s combined
+bidirectional tunnel payload, since every echo datagram crosses the tunnel twice), begins dropping
+at `75 µs` (`149 Mb/s` offered, `133 Mb/s` delivered, `10.8%` loss), and asymptotes at
+**~205–217 Mb/s echo goodput** (`~410–434 Mb/s` bidirectional tunnel payload) flat out.
 
 A pump that stops early is now reported as `DIED AFTER 0.41s of 30s -- NOT a throughput
 measurement`, and the pump prints the reason to stderr. Before 0.9.3 it printed a Mb/s figure
