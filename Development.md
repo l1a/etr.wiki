@@ -286,7 +286,7 @@ what decides it is which recipes each repo's `check` actually depends on:
 | repo | `check` dependencies that are shell-free |
 |---|---|
 | **retch** | **7 of 7** |
-| **etr** | **2 of 6** |
+| **etr** | **7 of 7** (since v0.10.12; was 2 of 6 in v0.10.4) |
 | `rusticprofile` | 2 of 4 |
 
 So **`standard-check` has no shebang**, in all three. Dropping `set -euo pipefail` with it costs
@@ -294,11 +294,9 @@ nothing, and that was measured rather than assumed: `just` aborts a plain recipe
 failing line, propagates the exit code, and does not run the remaining lines. No line contains a
 pipe, so `pipefail` was inert.
 
-**This does not yet make `just check` runnable on a native Windows shell here.** `etr` still has
-bash-shebang recipes in its `check` chain (`man-check`, `packaging-check`, `text-check`). That is a
-gap in this repo, stated rather than hidden; closing it means converting those three to Python
-helpers the way retch did in its v0.6.16. `wip-check` (0.10.10) was deliberately added as a
-*plain* recipe rather than a fourth shebang one, so the chain is now 3 of 7 shell-free.
+Since v0.10.12, `man-check` (and `man`, via `scripts/man_pages.py`), `packaging-check` and
+`text-check` are plain `"{{PY}}"` recipes too (joining `wip-check`, added in v0.10.10), so all
+seven of `etr`'s `just check` targets are shell-free.
 
 ## `wip-check` — the one file git cannot protect
 
