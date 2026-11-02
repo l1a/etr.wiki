@@ -308,8 +308,9 @@ likely to pick up the wrong bytes and least likely to be noticed doing it.
 
 `just wip-check` supplies the missing guarantee, in two halves:
 
-- `reset_wip.py --self-test` is about the **code**: it rewrites exactly one state block, refuses
-  on any other match count, and round-trips CRLF *and* LF unchanged.
+- `reset_wip.py --self-test` is about the **code**: it regenerates only the `BEGIN`/`END`
+  `merge-pr` state block, refuses when markers are duplicated, unpaired or out of order, and
+  round-trips CRLF *and* LF unchanged.
 - `reset_wip.py --check-endings` is about the **file** as it stands on this machine. An absent
   `WIP.md` passes — it is per-machine and untracked, so a fresh clone and CI legitimately have
   none.
