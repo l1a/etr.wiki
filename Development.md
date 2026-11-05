@@ -39,7 +39,7 @@ just check
 just text-check       # tracked text: no control bytes, no carriage returns
 just wip-check        # WIP.md: reset_wip.py's own self-test, and WIP.md is LF
 
-# Run unit and integration tests (157 tests, incl. tools/stress)
+# Run unit and integration tests (163 tests, incl. tools/stress)
 just test
 
 # Run local end-to-end session and reconnect tests (launches etr in tmux)

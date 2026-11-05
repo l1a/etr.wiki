@@ -69,7 +69,7 @@ server interoperate in both directions.
 
 ## Security model
 
-The passkey (a random 32-character string generated fresh each session) is exchanged over the SSH-encrypted bootstrap channel. Only a holder of the correct passkey can authenticate a `SessionOpen` message. The TLS certificate, also transmitted over SSH, prevents man-in-the-middle attacks on the QUIC connection. Together these provide the same security properties as SSH host-key pinning, without requiring the server to be pre-configured.
+The passkey (a random 32-character string generated fresh each session) is exchanged over the SSH-encrypted bootstrap channel. Only a holder of the correct passkey can authenticate a `SessionOpen` message (verified in constant time, with 10-second handshake and control-stream timeouts). The TLS certificate, also transmitted over SSH, prevents man-in-the-middle attacks on the QUIC connection. Together these provide the same security properties as SSH host-key pinning, without requiring the server to be pre-configured. On the client side, every server-initiated reverse stream (`StreamOpen`) is checked against the active `-X`/`-Y` flag and `-R` specifications before opening any local socket.
 
 ## Reconnect
 
@@ -104,13 +104,13 @@ Each `-L` or `-R` UDP spec uses one shared QUIC stream for all datagrams, with e
 - **`-L` (local → remote)**: the server-side forwarding function maintains one ephemeral UDP socket per unique source address. Each socket has a distinct OS-assigned port, so replies from the remote target return to the correct socket and are routed back to the right local sender.
 - **`-R` (remote → local)**: the client-side handler applies the same per-sender socket model toward the local target. Reply envelopes carry the original external sender's address so the server routes them to the correct remote client.
 
-Sender sockets are evicted after 30 seconds of inactivity. Suitable for DNS, STUN, and game-protocol use cases where multiple clients share a single forwarded port.
+Sender sockets are evicted after 30 seconds of inactivity (and capped at 256 concurrent senders per forward stream, evicting the oldest inactive sender on overflow). Suitable for DNS, STUN, and game-protocol use cases where multiple clients share a single forwarded port.
 
 ## Login records (utmp/wtmp)
 
-On Linux, `etrs` registers the session with the system login database via `libutempter`:
+On Linux and macOS, `etrs` registers the session with the system login database (`utmp`/`utmpx`):
 
-- **On connect**: a `USER_PROCESS` entry is written to utmp/wtmp, so the session appears in `who` and `last` with the client IP address and `via etr [PID]`.
+- **On authenticated connect**: after `SessionOpen` passkey verification succeeds, a `USER_PROCESS` entry is written to utmp/utmpx/wtmp, so the session appears in `who` and `last` with the client IP address.
 - **On clean disconnect** (shell exits or client sends `Disconnect`): a `DEAD_PROCESS` entry is written to mark the session as ended.
 - **On signal** (SIGTERM or SIGHUP): `etrs` writes the `DEAD_PROCESS` entry before exiting, so `who`/`last` entries are cleaned up even if the session is killed rather than ended normally.
 

@@ -20,6 +20,8 @@ Port forwarding:
   -L [bind:]local_port:host:port[/tcp|/udp]    Forward a local port to a remote address (repeatable)
   -R [bind:]remote_port:host:port[/tcp|/udp]   Forward a remote port back to a local address (repeatable)
   -g, --gateway-ports                          Bind local/remote listeners on all interfaces instead of loopback
+  -X                                           Enable untrusted X11 forwarding
+  -Y                                           Enable trusted X11 forwarding
 
 Environment:
   --env KEY[=VALUE]                            Set or forward an env var in the remote shell (repeatable)
@@ -69,6 +71,8 @@ etr --merge-config
 | `forward` | array of strings | `[]` | Default local port forwards, applied to every connection. Same syntax as `-L`. |
 | `reverse_forward` | array of strings | `[]` | Default remote port forwards, applied to every connection. Same syntax as `-R`. |
 | `env` | array of strings | `[]` | Environment variables to set or forward in the remote shell. `"KEY=VALUE"` sets the variable; `"KEY"` forwards it from the local environment. Equivalent to `--env`. |
+| `x11` | boolean | `false` | Enable untrusted X11 forwarding (`xauth generate ... untrusted` with fallback to the display's existing cookie if the X server lacks the SECURITY extension). Equivalent to `-X`. |
+| `x11_trusted` | boolean | `false` | Enable trusted X11 forwarding. Equivalent to `-Y`. |
 
 ### `[server]` section
 
