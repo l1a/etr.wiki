@@ -270,8 +270,8 @@ skipped under a success message.
 ### The cross-repo standard
 
 `scripts/install_completions.py`, `scripts/install_man.py`, `scripts/gate_conformance.py` and
-`templates/justfile-common.just` are vendored **byte-identically** across `etr`, `retch` and
-`rusticprofile`. The justfile carries the shared recipes between `# >>> COMMON (template v6)` and
+`templates/justfile-common.just` are vendored **byte-identically** across `etr`, `retch`,
+`rusticprofile` and `dog`. The `Justfile` carries the shared recipes between `# >>> COMMON (template v6)` and
 `# <<< COMMON`, with project facts (`BINS`, `MAN_PAGES`) in a `PROJECT` header above -- etr is the
 two-binary case that shape exists for.
 
@@ -356,11 +356,15 @@ Its build/test matrix intentionally mirrors `release.yml`'s target matrix, so an
 architecture-specific breakage is caught on a PR rather than only surfacing when a
 release tag is pushed:
 - Formatting + Clippy lints on `ubuntu-latest`, `ubuntu-24.04-arm`, and `windows-latest`.
+- Offline repository guards (`standard-check`, `man-check`, `packaging-check`, `text-check`, and `wip-check`) in the `checks` job.
 - The test suite on `ubuntu-latest`, `ubuntu-24.04-arm`, `macos-latest`, and `windows-latest`.
 - A `cross-build-check` job that builds (but can't test-run, for lack of an ARM64 Windows
   CI runner) the `etr` client for `aarch64-pc-windows-msvc`, matching release's
   `windows-aarch64` cross-compile.
-- `cargo audit` for dependency vulnerabilities.
+
+`.github/workflows/security.yml` runs `cargo audit` on every PR, push to `main`, and on a weekly Sunday schedule (`0 6 * * 0`).
+
+`.github/workflows/packaging.yml` validates the rendered packaging definitions (`namcap` in an Arch Linux container, COPR SRPM build in Fedora + Mock, and `brew audit` on `macos-latest`).
 
 `.github/workflows/release.yml` runs on `v*` tags and publishes prebuilt binaries:
 
@@ -527,11 +531,11 @@ crates.io version can be yanked but never deleted, and a clean working tree is n
 check — `retch` came one command from publishing an untagged version with a perfectly clean
 tree that simply named a release nobody had made.
 
-The Homebrew leg confirms before it pushes, and takes its answer from `BREW_CONFIRM`, an
+The AUR and Homebrew legs confirm before they push, and take their answers from `AUR_CONFIRM` / `BREW_CONFIRM`, an
 interactive terminal, or piped input — the same three paths as `PR_CONFIRM` and
-`CLEAN_CONFIRM`. **Since 0.10.3 all three accept `y`**, and since 0.10.9 the Homebrew prompt
+`CLEAN_CONFIRM`. **Since 0.10.3 all accept `y`**, and since 0.10.9 the Homebrew prompt
 says so (`Publish to the tap? [y/N]`) instead of still asking you to type `yes`. Until 0.10.3 this one alone required
 the literal `yes`, and `BREW_CONFIRM=y` aborted the publish *after* crates.io and the AUR had
 already published, leaving a partially-released version. If you ever meet that state, re-run
-the single leg (`just brew-publish <version>`) rather than `just publish`, which would start
+the single leg (`just aur-publish <version>` or `just brew-publish <version>`) rather than `just publish`, which would start
 again from crates.io.
