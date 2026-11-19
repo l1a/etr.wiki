@@ -66,6 +66,17 @@ A source build, so Homebrew installs the Rust toolchain as a build-time dependen
 
 It is a tap rather than homebrew-core: core has notability requirements the project does not meet yet, and a tap needs no approval.
 
+### Windows (Scoop)
+
+Available since 0.10.24:
+
+```powershell
+scoop bucket add l1a https://github.com/l1a/scoop-etr
+scoop install l1a/etr
+```
+
+Installs the prebuilt Windows `etr.exe` client binary (for x86_64 or ARM64). Remember that `etrs` (the server) is Unix-only, so it must be installed on the remote Linux or macOS host.
+
 ### Which install method?
 
 | Situation | Use |
@@ -74,6 +85,7 @@ It is a tap rather than homebrew-core: core has notability requirements the proj
 | Arch Linux, want a prebuilt binary | `etr-terminal-bin` (AUR) |
 | Fedora/RHEL, want system package management | COPR |
 | macOS, or Linuxbrew | Homebrew |
+| Windows, want a prebuilt `etr.exe` client | Scoop |
 
 Whichever you choose, remember the remote host needs `etrs` too.
 
