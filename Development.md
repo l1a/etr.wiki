@@ -69,12 +69,17 @@ just e2e-family-local
 # Regression test: concurrent UDP senders through -L (v0.4.9 per-sender routing)
 just e2e-udp-concurrent
 
+# Run local end-to-end test for forwarded timeouts, SIGUSR1 immunity/reaping, --list, and --clean
+just e2e-timeouts-local
+
 # Run throughput/memory stress tests
 just stress-local
 
 # Sweep the offered UDP rate to find the sustainable one (see the warning below)
 just stress-udp-rate
 ```
+
+> All local E2E, throughput, and stress recipes build from the checkout (`just build` / `just build-release`) and invoke `./target/{debug,release}/etr --server-path ./target/{debug,release}/etrs` rather than running `just install`, so `~/.cargo/bin` and existing user installations stay untouched.
 
 ### Measuring throughput properly (one-way)
 
