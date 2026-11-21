@@ -43,7 +43,7 @@ This installs both `etr` and `etrs` to `/usr/bin`. Note: the AUR packages named 
 
 This is a **binary** package built from the GitHub release assets. Since 0.10.2 it also installs both man pages and bash/zsh/fish completions, taken from an arch-independent `etr-extras.tar.gz` release asset — so it now ships the same artefacts as the COPR and Homebrew packages. (Before 0.10.2 it installed the binaries only.)
 
-### Fedora / RHEL (COPR)
+### Fedora (COPR)
 
 Available since 0.9.0:
 
@@ -52,7 +52,7 @@ sudo dnf copr enable kentobias/etr
 sudo dnf install etr
 ```
 
-Built from source for x86_64 and aarch64. Installs both binaries, both man pages (`man etr`, `man etrs`) and bash/zsh/fish completions.
+Builds are provided for Fedora 44 and 45 on `x86_64` and `aarch64`. Installs both binaries, both man pages (`man etr`, `man etrs`) and bash/zsh/fish completions.
 
 ### macOS and Linux (Homebrew)
 
@@ -83,7 +83,7 @@ Installs the prebuilt Windows `etr.exe` client binary (for x86_64 or ARM64). Rem
 |---|---|
 | Any platform with a Rust toolchain | `cargo install etr` |
 | Arch Linux, want a prebuilt binary | `etr-terminal-bin` (AUR) |
-| Fedora/RHEL, want system package management | COPR |
+| Fedora, want system package management | COPR |
 | macOS, or Linuxbrew | Homebrew |
 | Windows, want a prebuilt `etr.exe` client | Scoop |
 

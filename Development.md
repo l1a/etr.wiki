@@ -375,8 +375,8 @@ release tag is pushed:
 
 | Target | Runner | Binaries |
 |--------|--------|----------|
-| `linux-x86_64` | `ubuntu-latest` | `etr`, `etrs` |
-| `linux-aarch64` | `ubuntu-24.04-arm` (native) | `etr`, `etrs` |
+| `linux-x86_64` | `ubuntu-latest` (`fedora:latest` container) | `etr`, `etrs` |
+| `linux-aarch64` | `ubuntu-24.04-arm` (native, `fedora:latest` container) | `etr`, `etrs` |
 | `macos-aarch64` | `macos-latest` | `etr`, `etrs` |
 | `windows-x86_64` | `windows-latest` | `etr` only |
 | `windows-aarch64` | `windows-latest`, cross-compiled to `aarch64-pc-windows-msvc` | `etr` only |
@@ -397,11 +397,12 @@ generate a set natively and the job fails if they differ by a byte. The man page
 committed `man/etr.1` and `man/etrs.1`, installed as-is and never regenerated with
 mandown, the same rule the COPR spec and Homebrew formula follow.
 
-Linux jobs (both `ci.yml` and `release.yml`) explicitly `apt-get install libutempter0`
-rather than relying on it being preinstalled — the `x86_64` runner image happened to
-have it, but `ubuntu-24.04-arm` didn't, which broke the first `linux-aarch64` release
-build (`build.rs` also hardcoded the `x86_64-linux-gnu` multiarch path when locating
-the library; it now scans all `/usr/lib/*/` directories instead).
+`ci.yml` Linux jobs explicitly `apt-get install libutempter0` and `release.yml` Linux
+jobs build inside `fedora:latest` containers with `dnf install -y libutempter-devel`
+rather than relying on `libutempter` being preinstalled — the `x86_64` Ubuntu runner image
+happened to have it, but `ubuntu-24.04-arm` didn't, which broke the first `linux-aarch64`
+release build (`build.rs` also hardcoded the `x86_64-linux-gnu` multiarch path when
+locating the library; it now scans all `/usr/lib/*/` directories instead).
 
 ## Opening a Pull Request
 
