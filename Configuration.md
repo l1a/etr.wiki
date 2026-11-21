@@ -14,6 +14,8 @@ Connection options:
   -4, --prefer-ipv4                            Prefer IPv4 (falls back to IPv6; see IPv4 / IPv6 below)
   -6, --prefer-ipv6                            Prefer IPv6 (falls back to IPv4; see IPv4 / IPv6 below)
   --server-path PATH                           Path to etrs on the remote host [default: etrs or config server_path]
+  --reconnect-timeout SECS                     Per-session server reconnect timeout (0 = forever; default: 345600 / 96h)
+  --connect-timeout SECS                       Per-session initial connect timeout (0 = forever; default: 60)
   -v, -vv, -vvv                                Verbosity level (see Verbosity levels below)
 
 Port forwarding:
@@ -73,12 +75,16 @@ etr --merge-config
 | `env` | array of strings | `[]` | Environment variables to set or forward in the remote shell. `"KEY=VALUE"` sets the variable; `"KEY"` forwards it from the local environment. Equivalent to `--env`. |
 | `x11` | boolean | `false` | Enable untrusted X11 forwarding (`xauth generate ... untrusted` with fallback to the display's existing cookie if the X server lacks the SECURITY extension). Equivalent to `-X`. |
 | `x11_trusted` | boolean | `false` | Enable trusted X11 forwarding. Equivalent to `-Y`. |
+| `reconnect_timeout` | integer (seconds) | `345600` (via `etrs`) | Per-session server reconnect timeout (`0` = stay alive forever). Sent to `etrs` over SSH; overridden by `etr --reconnect-timeout`. |
+| `connect_timeout` | integer (seconds) | `60` (via `etrs`) | Per-session initial connect timeout before first authenticated connection (`0` = stay alive forever). Sent to `etrs` over SSH; overridden by `etr --connect-timeout`. |
 
 ### `[server]` section
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| `reconnect_timeout` | integer (seconds) | `1800` | How long `etrs` keeps a session alive while the client is disconnected. Overridden by `--reconnect-timeout` or `ETR_SERVER_NETWORK_TMOUT`. |
+| `reconnect_timeout` | integer (seconds) | `345600` | How long (96h / 4 days by default) `etrs` keeps a session alive while disconnected (`0` = stay alive forever). Overridden by `etrs --reconnect-timeout`, client override, or `ETR_SERVER_NETWORK_TMOUT`. |
+| `connect_timeout` | integer (seconds) | `60` | How long `etrs` waits for the client's first authenticated connection after SSH bootstrap (`0` = forever). Overridden by `etrs --connect-timeout`, client override, or `ETR_SERVER_CONNECT_TMOUT`. |
+| `signal_timeout` | integer (seconds) | `0` | Minimum disconnected seconds before `SIGUSR1` terminates `etrs` (connected sessions always ignore `SIGUSR1`). Overridden by `--signal-timeout` or `ETR_SERVER_SIGNAL_TMOUT`. |
 | `address_family` | string | `"auto"` | Which IP version `etrs` tries first for `-L` forward targets, and which wildcard address it binds when `-b` is not given (`"ipv4"` → `0.0.0.0`; `"ipv6"`/`"auto"` → `[::]`). Equivalent to `etrs -4` / `-6`. A connecting client's own `-4`/`-6` wins for forward targets. |
 
 ### Example config
@@ -89,9 +95,12 @@ ssh_port = 2222
 server_path = "/home/user/.cargo/bin/etrs"
 env = ["EDITOR", "COLORTERM"]
 forward = ["5432:db-host:5432"]
+# reconnect_timeout = 0    # optional: ask remote server to stay alive forever
 
 [server]
-reconnect_timeout = 3600   # keep session alive for 1 hour
+reconnect_timeout = 345600 # 96 hours / 4 days (0 = stay alive forever)
+connect_timeout = 60       # 60s initial connect timeout (0 = forever)
+signal_timeout = 0         # minimum disconnected seconds before SIGUSR1 kills etrs
 ```
 
 ## Port forwarding
@@ -139,7 +148,12 @@ Options:
   -b, --bind ADDR              IP address to bind [default: [::] = dual-stack, or 0.0.0.0 under -4]
   -4, --prefer-ipv4            Bind 0.0.0.0 by default; try IPv4 first for -L forward targets
   -6, --prefer-ipv6            Try IPv6 first for -L forward targets
-  --reconnect-timeout SECS     Session keep-alive timeout [default: 1800 or config server.reconnect_timeout]
+  --reconnect-timeout SECS     Disconnected session timeout (0 = forever; default: 345600 / 96h)
+  --connect-timeout SECS       Initial connect timeout before first auth (0 = forever; default: 60)
+  --signal-timeout SECS        Min disconnected seconds before SIGUSR1 exits [default: 0]
+  --list                       List active and disconnected etrs sessions, then exit
+  --clean                      Safely terminate disconnected/waiting sessions via SIGUSR1, then exit
+  --older-than SECS            With --clean, only signal sessions idle for at least SECS
   -v, -vv, -vvv                Verbosity level (see below)
   --log-path PATH              Server log file path [default: ~/.local/state/etr/etrs.log]
   --completions SHELL          Print shell completions and exit

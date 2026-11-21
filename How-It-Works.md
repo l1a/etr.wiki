@@ -50,10 +50,12 @@ and writes the bootstrap lines to the SSH process's stdin:
 
 ```
 SESSION_ID/PASSKEY/TERM\n
-[KEY=VALUE\n ...]        # env vars — LANG, LC_*, COLORTERM, TERM_PROGRAM forwarded automatically
-[ETRX11:true\n]          # optional: request X11 forwarding
-[ETRPREFER:<4|6>\n]      # optional: the client's -4/-6 preference, for the server's -L targets
-[ETRCMD:<command>\n]     # optional: run a command instead of an interactive shell
+[KEY=VALUE\n ...]                # env vars — LANG, LC_*, COLORTERM, TERM_PROGRAM forwarded automatically
+[ETRX11:true\n]                  # optional: request X11 forwarding
+[ETRPREFER:<4|6>\n]              # optional: the client's -4/-6 preference, for the server's -L targets
+[ETRRECONNECTTIMEOUT:<secs>\n]   # optional: client's requested reconnect timeout (0 = forever)
+[ETRCONNECTTIMEOUT:<secs>\n]     # optional: client's requested initial connect timeout (0 = forever)
+[ETRCMD:<command>\n]             # optional: run a command instead of an interactive shell
 ```
 
 Every optional line really is optional, and a line the server does not recognise is
@@ -73,7 +75,7 @@ The passkey (a random 32-character string generated fresh each session) is excha
 
 ## Reconnect
 
-The client sends a heartbeat every 5 seconds. If 15 seconds pass without any packet:
+Both peers send application heartbeats every 5 seconds and QUIC keep-alives every 10 seconds. If the 30-second QUIC idle timeout (or stream error) triggers:
 
 1. `etr`'s per-connection tasks see QUIC errors and return
 2. `etr` opens a new QUIC connection to the same server address
@@ -81,7 +83,9 @@ The client sends a heartbeat every 5 seconds. If 15 seconds pass without any pac
 4. The server matches on `session_id` + `passkey`, sends `SessionAccept` with its own watermarks
 5. Both sides replay any unacknowledged PTY data (seq > peer's watermark)
 
-The server holds session state (shell process, PTY, stream history) for **30 minutes** after the last packet. The reconnecting client may come from a different IP or port.
+After SSH bootstrap, `etrs` waits up to **60 seconds** by default (`connect_timeout`, `0` = infinite) for the first authenticated `SessionOpen` before shutting down. Once at least one authenticated connection has been established, the server holds session state (shell process, PTY, stream history) for **96 hours (4 days / 345,600 seconds)** by default (`reconnect_timeout`, `0` = stay alive forever) after a disconnect. The reconnecting client may come from a different IP or port.
+
+Each running `etrs` daemon also maintains a private `0600` metadata record under `$XDG_STATE_HOME/etr/sessions/<pid>.toml` (`0700` directory) so `etrs --list` and `etrs --clean` can inspect sessions and safely reap waiting/disconnected ones via `SIGUSR1` (which connected sessions ignore and drain).
 
 Port-forward streams are not replayed on reconnect — they are re-opened fresh by the client.
 

@@ -90,9 +90,27 @@ The log path is printed to stderr before the session starts.
 
 ## Session doesn't reconnect after a network drop
 
-- Wait up to 15 seconds — the client reconnects on heartbeat timeout, not immediately
+- Wait up to ~30 seconds — the QUIC transport idle timeout is 30 seconds (with heartbeats every 5 seconds), after which the client enters its 2-second reconnect loop
 - Check that UDP traffic is allowed between client and server (QUIC runs over UDP; some networks block non-TCP)
-- The server keeps state for 30 minutes; if more than 30 minutes elapsed, the session is gone
+- By default the server keeps disconnected state for **96 hours (4 days / 345,600 seconds)** after an authenticated drop (or **60 seconds** if the initial connection after SSH bootstrap never completed); if more time elapsed, the session is gone. Set `reconnect_timeout = 0` (via CLI, `ETR_SERVER_NETWORK_TMOUT`, or `config.toml`) if you want sessions to survive indefinitely.
+
+## Inspecting and cleaning up disconnected sessions
+
+Because `etrs` keeps disconnected sessions alive for up to 96 hours by default (or indefinitely with `0`), abandoning a client with `~.` or rebooting a laptop leaves the remote `etrs` running until its timeout expires.
+
+Inspect your sessions on the remote host:
+
+```bash
+etrs --list
+```
+
+Safely reap only waiting/disconnected sessions (active connected sessions ignore `SIGUSR1`, so this is safe to run from inside a live `etr` session):
+
+```bash
+etrs --clean                    # signal all waiting/disconnected sessions via SIGUSR1
+etrs --clean --older-than 3600  # only sessions disconnected/waiting for at least 1 hour
+pkill -USR1 -x etrs             # direct equivalent (honours --signal-timeout / ETR_SERVER_SIGNAL_TMOUT)
+```
 
 ## QUIC (UDP) blocked by firewall
 

@@ -26,6 +26,9 @@ If you need a battle-tested, production-grade reconnecting terminal today, use t
 | Server process | Per-session (like etr) | Per-session |
 | Scrollback | No (roaming display only) | Yes (stream replay) |
 | Port forwarding | No | Yes (`-L`/`-R` TCP and UDP, multi-sender) |
+| Initial connect timeout | 60 s | 60 s (configurable, `0` = infinite) |
+| Disconnected session timeout | None (infinite; optional `MOSH_SERVER_NETWORK_TMOUT`) | 96 hours / 4 days (configurable, `0` = infinite) |
+| Safe disconnected cleanup | `SIGUSR1` + `MOSH_SERVER_SIGNAL_TMOUT` | `SIGUSR1` + `--signal-timeout`, `etrs --list` / `--clean` |
 | Escape sequence | `~.` | `~.` |
 | Login shell | Yes | Yes (`.zprofile`/`.zlogin` sourced) |
 | Session env vars | `SSH_CONNECTION` | `ETR_CONNECTION`, `ETR_VERSION`, `SSH_CONNECTION` |
