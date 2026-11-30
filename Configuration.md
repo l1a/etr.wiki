@@ -10,7 +10,7 @@ Arguments:
   [COMMAND]...          Optional command to run instead of an interactive shell (exits when command exits)
 
 Connection options:
-  -s, --ssh-port PORT                          SSH port for bootstrap [default: 22 or config ssh_port]
+  -s, --ssh-port PORT                          SSH port for bootstrap (overrides ssh_port and ssh_config Port)
   -4, --prefer-ipv4                            Prefer IPv4 (falls back to IPv6; see IPv4 / IPv6 below)
   -6, --prefer-ipv6                            Prefer IPv6 (falls back to IPv4; see IPv4 / IPv6 below)
   --server-path PATH                           Path to etrs on the remote host [default: etrs or config server_path]
@@ -64,7 +64,7 @@ etr --merge-config
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| `ssh_port` | integer | `22` | SSH port used for the bootstrap connection. Equivalent to `-s`. |
+| `ssh_port` | integer | unset (`ssh_config` / `22`) | Override SSH port for bootstrap (`-s`). When unset, `ssh` honours `ssh_config` `Port`. |
 | `server_path` | string | `"etrs"` | Path to the `etrs` binary on remote hosts. Equivalent to `--server-path`. |
 | `address_family` | string | `"auto"` | Which IP version to try first: `"ipv4"`, `"ipv6"` or `"auto"`. Equivalent to `-4` / `-6`. An unrecognised value is treated as `"auto"`. |
 | `log_path` | string | `~/.local/state/etr/etr.log` | Client log file path. Equivalent to `--log-path`. Only written when `-v` or higher is passed. |
