@@ -15,7 +15,9 @@ etr uses SSH only for the initial bootstrap — to start the server and exchange
 4. etr opens a QUIC connection to the server, pinning the received certificate
 5. etr sends SessionOpen (session ID + passkey) on the control stream;
    etrs responds with SessionAccept
-6. Terminal I/O flows on the PTY stream; port-forwards on additional streams
+6. Terminal I/O flows on the PTY stream; UDP and X11 forwards flow on primary
+   QUIC streams, while TCP -L/-R forwards use an auxiliary bulk-TCP QUIC
+   connection on the same server UDP port when both peers support it
 7. On clean disconnect, etrs exits immediately
 ```
 
@@ -87,7 +89,7 @@ After SSH bootstrap, `etrs` waits up to **60 seconds** by default (`connect_time
 
 Each running `etrs` daemon also maintains a private `0600` metadata record under `$XDG_STATE_HOME/etr/sessions/<pid>.toml` (`0700` directory) so `etrs --list` and `etrs --clean` can inspect sessions and safely reap waiting/disconnected ones via `SIGUSR1` (which connected sessions ignore and drain).
 
-Port-forward streams are not replayed on reconnect — they are re-opened fresh by the client.
+Port-forward streams are not replayed on reconnect — they are re-opened fresh by the client. If the auxiliary bulk-TCP connection drops, the primary session stays live and `etr` reconnects the bulk channel in the background (falling back to primary for newly accepted TCP forwards while unavailable).
 
 ## Stream layout
 
@@ -100,6 +102,14 @@ Every QUIC stream opened by the client begins with a 1-byte tag:
 | `0x03` | Forward | `StreamOpen` header then raw bytes (TCP) or `UdpDatagram` envelopes (UDP) |
 
 See [PROTOCOL.md](https://github.com/l1a/etr/blob/main/PROTOCOL.md) for the full wire format.
+
+## Bulk-TCP QUIC isolation
+
+Since **v0.12.0**, TCP `-L`/`-R` forwarding can be isolated onto a dedicated secondary QUIC connection on `etrs`'s same QUIC UDP port so saturated multi-gigabit TCP transfers cannot starve interactive PTY output or UDP forwards (or cause QUIC flow-control/stream-buffer errors to tear down the primary session):
+
+1. `etrs` advertises support via `SessionAccept.supports_bulk_tcp = true` on the primary handshake.
+2. When at least one TCP `-L` or `-R` forward is configured, `etr` opens a second QUIC connection to the same UDP port and pinned TLS certificate, authenticates with the active `session_id`, `passkey`, and `SessionOpen.bulk_tcp = true`, and routes TCP forward streams across it.
+3. Both directions on the auxiliary connection are restricted to TCP port-forward (`0x03`) streams (`Control` after handshake, `PTY`, `X11`, and `UDP` remain on the primary connection). Older peers omit both proto3 bool fields and fall back seamlessly to single-connection multiplexing.
 
 ## UDP forwarding
 

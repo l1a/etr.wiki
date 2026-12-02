@@ -132,7 +132,7 @@ etr -g -L 5432:db-host:5432 user@jumphost
 # forward = ["5432:db-host:5432", "6379:cache:6379"]
 ```
 
-Port forwards run alongside the PTY session and survive the same reconnect cycle. Each TCP connection gets its own QUIC stream. UDP uses a dedicated QUIC stream per `-L`/`-R` spec, and multiple concurrent UDP senders on the same forwarded port are supported — each source address gets its own ephemeral socket so replies are routed correctly.
+Port forwards run alongside the PTY session and survive the same reconnect cycle. Each TCP connection gets its own QUIC stream. UDP uses a dedicated QUIC stream per `-L`/`-R` spec, and multiple concurrent UDP senders on the same forwarded port are supported — each source address gets its own ephemeral socket so replies are routed correctly. When TCP `-L` or `-R` forwards are active, they automatically use a dedicated secondary QUIC connection on the same server UDP port (negotiated transparently, with automatic single-connection fallback for older peers) so bulk TCP transfers cannot starve interactive PTY output or UDP forwarding.
 
 By default, local (`-L`) and remote (`-R`) listeners bind to loopback only (`127.0.0.1` + `[::1]`). Pass `-g` / `--gateway-ports` to bind on all interfaces, or specify an explicit bind address in the spec (e.g. `-L 0.0.0.0:5432:db:5432`).
 
