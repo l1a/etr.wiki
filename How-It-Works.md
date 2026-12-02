@@ -89,7 +89,7 @@ After SSH bootstrap, `etrs` waits up to **60 seconds** by default (`connect_time
 
 Each running `etrs` daemon also maintains a private `0600` metadata record under `$XDG_STATE_HOME/etr/sessions/<pid>.toml` (`0700` directory) so `etrs --list` and `etrs --clean` can inspect sessions and safely reap waiting/disconnected ones via `SIGUSR1` (which connected sessions ignore and drain).
 
-Port-forward streams are not replayed on reconnect — they are re-opened fresh by the client. If the auxiliary bulk-TCP connection drops, the primary session stays live and `etr` reconnects the bulk channel in the background (falling back to primary for newly accepted TCP forwards while unavailable).
+Port-forward streams are not replayed on reconnect — they are re-opened fresh by the client. If the auxiliary bulk-TCP connection drops, the primary session stays live and `etr` reconnects the bulk channel in the background (falling back to primary for newly accepted TCP forwards while unavailable). Likewise, an authenticated non-bulk primary reconnect arriving while an earlier primary is still live cleanly supersedes the old primary (closing the old primary and any stale bulk channel immediately without waiting on the 30-second idle timeout).
 
 ## Stream layout
 
