@@ -41,7 +41,7 @@ paru -S etr-terminal-bin   # or: yay -S etr-terminal-bin
 
 This installs both `etr` and `etrs` to `/usr/bin`. Note: the AUR packages named `etr` and `etr-bin` are an unrelated ECMP-traceroute tool that also installs `/usr/bin/etr` — `etr-terminal-bin` conflicts with them, so only one can be installed at a time.
 
-This is a **binary** package built from the GitHub release assets. Since 0.10.2 it also installs both man pages and bash/zsh/fish completions, taken from an arch-independent `etr-extras.tar.gz` release asset — so it now ships the same artefacts as the COPR and Homebrew packages. (Before 0.10.2 it installed the binaries only.)
+This is a **binary** package built from the GitHub release assets. It installs both man pages and bash/zsh/fish/nushell completions, taken from an arch-independent `etr-extras.tar.gz` release asset — so it ships the same core CLI artefacts as the `.rpm`, `.deb`, COPR, and Homebrew packages. (Before 0.10.2 it installed the binaries only.)
 
 ### Fedora (COPR)
 
@@ -52,7 +52,27 @@ sudo dnf copr enable kentobias/etr
 sudo dnf install etr
 ```
 
-Builds are provided for Fedora 44 and 45 on `x86_64` and `aarch64`. Installs both binaries, both man pages (`man etr`, `man etrs`) and bash/zsh/fish completions.
+Builds are provided for Fedora 44 and 45 on `x86_64` and `aarch64`. Installs both binaries, both man pages (`man etr`, `man etrs`), bash/zsh/fish/nushell completions, hicolor icons, and `/usr/share/doc/etr/examples/etr.desktop`.
+
+### RPM (Fedora, RHEL 9+, AlmaLinux, Rocky Linux)
+
+Prebuilt `.rpm` packages (`x86_64` and `aarch64`, built on AlmaLinux 9 for glibc 2.34+) are attached to [GitHub Releases](https://github.com/l1a/etr/releases):
+
+```bash
+sudo dnf install ./etr-<version>-1.<arch>.rpm
+```
+
+Installs both binaries, both man pages, bash/zsh/fish/nushell completions, hicolor icons, and the example desktop file (`/usr/share/doc/etr/examples/etr.desktop`).
+
+### Debian / Ubuntu (.deb)
+
+Prebuilt `.deb` packages (`amd64` and `arm64`, built on Ubuntu 22.04 for glibc 2.35+) are attached to [GitHub Releases](https://github.com/l1a/etr/releases):
+
+```bash
+sudo apt install ./etr_<version>-1_<arch>.deb
+```
+
+Installs both binaries, both man pages, bash/zsh/fish/nushell completions, hicolor icons, and `/usr/share/doc/etr/examples/etr.desktop`.
 
 ### macOS and Linux (Homebrew)
 
@@ -83,7 +103,9 @@ Installs the prebuilt Windows `etr.exe` client binary (for x86_64 or ARM64). Rem
 |---|---|
 | Any platform with a Rust toolchain | `cargo install etr` |
 | Arch Linux, want a prebuilt binary | `etr-terminal-bin` (AUR) |
-| Fedora, want system package management | COPR |
+| Fedora, want system repo updates | COPR |
+| Fedora / RHEL 9+ / EL9+, want a release `.rpm` | `.rpm` from GitHub Releases |
+| Debian / Ubuntu 22.04+, want a prebuilt `.deb` | `.deb` from GitHub Releases |
 | macOS, or Linuxbrew | Homebrew |
 | Windows, want a prebuilt `etr.exe` client | Scoop |
 

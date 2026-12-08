@@ -369,23 +369,25 @@ release tag is pushed:
 
 `.github/workflows/security.yml` runs `cargo audit` on every PR, push to `main`, and on a weekly Sunday schedule (`0 6 * * 0`).
 
-`.github/workflows/packaging.yml` validates the rendered packaging definitions (`namcap` in an Arch Linux container, COPR SRPM build in Fedora + Mock, and `brew audit` on `macos-latest`).
+`.github/workflows/packaging.yml` validates the rendered packaging definitions (`namcap` in an Arch Linux container, COPR SRPM build in Fedora + Mock, RPM build on `almalinux:9` + `rpmlint`/SELinux `matchpathcon` install check on `fedora:latest`, DEB build + `lintian`/install check on `ubuntu:22.04`, and `brew audit` on `macos-latest`).
 
-`.github/workflows/release.yml` runs on `v*` tags and publishes prebuilt binaries:
+`.github/workflows/release.yml` runs on `v*` tags (and `workflow_dispatch`) and publishes prebuilt binaries plus native `.rpm` (`almalinux:9`, glibc 2.34+, `--define 'dist %{nil}'`) and `.deb` (`ubuntu:22.04`, glibc 2.35+) packages:
 
-| Target | Runner | Binaries |
-|--------|--------|----------|
-| `linux-x86_64` | `ubuntu-latest` (`fedora:latest` container) | `etr`, `etrs` |
-| `linux-aarch64` | `ubuntu-24.04-arm` (native, `fedora:latest` container) | `etr`, `etrs` |
-| `macos-aarch64` | `macos-latest` | `etr`, `etrs` |
-| `windows-x86_64` | `windows-latest` | `etr` only |
-| `windows-aarch64` | `windows-latest`, cross-compiled to `aarch64-pc-windows-msvc` | `etr` only |
+| Target | Runner | Binaries / Packages |
+|--------|--------|---------------------|
+| `linux-x86_64` | `ubuntu-latest` (`fedora:latest` container) | `etr`, `etrs` tarball |
+| `linux-aarch64` | `ubuntu-24.04-arm` (native, `fedora:latest` container) | `etr`, `etrs` tarball |
+| `macos-aarch64` | `macos-latest` | `etr`, `etrs` tarball |
+| `windows-x86_64` | `windows-latest` | `etr` only tarball |
+| `windows-aarch64` | `windows-latest`, cross-compiled to `aarch64-pc-windows-msvc` | `etr` only tarball |
+| `rpm-x86_64` / `rpm-aarch64` | `ubuntu-latest` / `ubuntu-24.04-arm` (`almalinux:9`) | `etr-<version>-1.<arch>.rpm` |
+| `deb-amd64` / `deb-arm64` | `ubuntu-latest` / `ubuntu-24.04-arm` (`ubuntu:22.04`) | `etr_<version>-1_<arch>.deb` |
 
 `etrs` (the server) is Unix-only by design — it daemonizes itself via `fork`/`setsid` —
 so Windows release assets ship the `etr` client only.
 
-A sixth job, `extras`, publishes one **architecture-independent** asset,
-`etr-extras.tar.gz`, carrying both man pages and bash/zsh/fish completions for both
+Another job, `extras`, publishes one **architecture-independent** asset,
+`etr-extras.tar.gz`, carrying both man pages and bash/zsh/fish/nushell completions for both
 binaries. It exists for the AUR package: `etr-terminal-bin` is a `-bin` package with no
 source tree, and generating completions by running the downloaded binary would break
 whenever the build host's architecture differs from the target's. With the asset, the
@@ -478,14 +480,16 @@ silently degrades where its dependency is missing is the thing being fixed.
 
 ## Packaging
 
-etr publishes to five channels: GitHub releases, crates.io, the AUR, COPR and a Homebrew tap.
-All of the packaging lives under `packaging/`, and `just check` guards it offline.
+etr publishes to GitHub releases (binary tarballs, `.rpm`, and `.deb`), crates.io, the AUR, COPR and a Homebrew tap (plus Scoop for Windows).
+All of the packaging lives under `packaging/` (with `.deb` assembly in `scripts/build_deb.py`), and `just check` guards it offline.
 
 ```bash
 just packaging-check            # sentinels intact, every channel agrees with metadata.toml
 just copr-render                # what COPR will be handed, without rpm tooling installed
 just github-metadata --dry-run  # About-box text vs packaging/metadata.toml
 ```
+
+The `packaging/` directory holds templates for crates.io (`Cargo.toml`), the AUR (`packaging/aur/`), COPR (`packaging/copr/`), Debian (`packaging/deb/`), and Homebrew (`packaging/homebrew/`), and `packaging-check` also guards `packaging/deb/control.in` sentinels and payload/metadata parity.
 
 ### The one rule
 
