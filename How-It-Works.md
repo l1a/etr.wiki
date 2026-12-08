@@ -25,7 +25,7 @@ etr uses SSH only for the initial bootstrap — to start the server and exchange
 
 QUIC runs over UDP, so like raw UDP it isn't tied to a specific network path — etr can reconnect from a new IP or port without the OS discarding connection state. Unlike raw UDP, QUIC provides:
 
-- **TLS 1.3** built in — all data is encrypted with no custom crypto needed
+- **TLS 1.3 with hybrid post-quantum key exchange** built in — all data is encrypted (`X25519MLKEM768` preferred via `aws-lc-rs`, with classical fallback for older peers) with no custom crypto needed
 - **Reliable ordered delivery** per stream — no dropped or reordered bytes reach the application
 - **Multiplexed streams** — PTY and each port-forward run independently; a stalled forward can't block the terminal
 - **Congestion control** — built in via QUIC's loss detection
@@ -73,7 +73,7 @@ server interoperate in both directions.
 
 ## Security model
 
-The passkey (a random 32-character string generated fresh each session) is exchanged over the SSH-encrypted bootstrap channel. Only a holder of the correct passkey can authenticate a `SessionOpen` message (verified in constant time, with 10-second handshake and control-stream timeouts). The TLS certificate, also transmitted over SSH, prevents man-in-the-middle attacks on the QUIC connection. Together these provide the same security properties as SSH host-key pinning, without requiring the server to be pre-configured. On the client side, every server-initiated reverse stream (`StreamOpen`) is checked against the active `-X`/`-Y` flag and `-R` specifications before opening any local socket.
+The passkey (a random 32-character string generated fresh each session) is exchanged over the SSH-encrypted bootstrap channel. Only a holder of the correct passkey can authenticate a `SessionOpen` message (verified in constant time, with 10-second handshake and control-stream timeouts). The TLS certificate, also transmitted over SSH, prevents man-in-the-middle attacks on the QUIC connection, and QUIC TLS 1.3 negotiates hybrid post-quantum key exchange (`X25519MLKEM768`, falling back to classical ECDHE for older peers). Together these provide the same security properties as SSH host-key pinning, without requiring the server to be pre-configured. On the client side, every server-initiated reverse stream (`StreamOpen`) is checked against the active `-X`/`-Y` flag and `-R` specifications before opening any local socket.
 
 ## Reconnect
 

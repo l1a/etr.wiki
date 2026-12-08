@@ -21,8 +21,8 @@ If you need a battle-tested, production-grade reconnecting terminal today, use t
 | Protocol model | State sync (roaming cursor) | Ordered stream with replay |
 | Transport | UDP (custom) | QUIC (TLS 1.3) |
 | Crypto | AES-128-OCB | TLS 1.3 (AES-256-GCM / ChaCha20-Poly1305) |
-| Post-quantum | No | Not yet (planned via rustls-post-quantum) |
-| Forward secrecy | No | Yes (TLS 1.3 ephemeral X25519 per connection) |
+| Post-quantum | No | Yes (`X25519MLKEM768` hybrid, classical fallback) |
+| Forward secrecy | No | Yes (TLS 1.3 ephemeral `X25519MLKEM768` per connection) |
 | Server process | Per-session (like etr) | Per-session |
 | Scrollback | No (roaming display only) | Yes (stream replay) |
 | Port forwarding | No | Yes (`-L`/`-R` TCP and UDP, multi-sender) |
@@ -42,7 +42,7 @@ mosh's roaming-display model makes it very bandwidth-efficient for interactive u
 | Language | C++ | C++ | Rust |
 | Server model | Pre-running daemon | Per-session | Per-session |
 | Crypto | AES-256-GCM | AES-128-OCB | TLS 1.3 (AES-256-GCM / ChaCha20) |
-| Post-quantum | No | No | Planned |
+| Post-quantum | No | No | Yes (`X25519MLKEM768`) |
 | Forward secrecy | Yes | No | Yes (TLS 1.3) |
 | Protocol spec | Internal | Published | [PROTOCOL.md](https://github.com/l1a/etr/blob/main/PROTOCOL.md) |
 | Install | Package manager | Package manager | `cargo install etr` |

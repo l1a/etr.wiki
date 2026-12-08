@@ -11,7 +11,7 @@ This project is entirely vibe coded — every line was written by AI (Claude and
 The networking and systems design is the part that has had experienced human direction. **What the project has not had is review by working programmers or by cryptographers** — and those are exactly the two kinds of scrutiny it would benefit from most:
 
 - **Modern Rust programmers.** Idiomatic style, API design, async/concurrency correctness, error handling — the things a practising engineer spots immediately and an AI happily reproduces from a plausible pattern.
-- **Encryption and protocol-security experts.** etr deliberately uses standard TLS 1.3 via QUIC rather than bespoke crypto, but the surrounding design still deserves expert eyes: the SSH-bootstrapped certificate pinning, the session passkey handling, replay and reconnect semantics, and the post-quantum story (ML-KEM was retired with the QUIC migration and is not yet reinstated).
+- **Encryption and protocol-security experts.** etr deliberately uses standard TLS 1.3 via QUIC (`X25519MLKEM768` hybrid post-quantum key exchange via `aws-lc-rs`, with classical ECDHE fallback) rather than bespoke crypto, but the surrounding design still deserves expert eyes: the SSH-bootstrapped certificate pinning, the session passkey handling, replay and reconnect semantics, and whether ephemeral TLS certificate signatures (`ECDSA P-384`) or CNSA 2.0 options (`ML-KEM-1024`) warrant bootstrap negotiation.
 
 If you spot something wrong, fragile, or just un-idiomatic, please open an issue or a PR — your expertise is exactly what this project needs.
 
